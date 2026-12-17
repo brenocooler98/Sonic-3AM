@@ -1,4 +1,5 @@
 #include "../src/Player.hpp"
+#include "../src/Stick.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -134,5 +135,20 @@ int main() {
         }
     }
     check(stable, "random input stays inside the room");
+    Stick stick;
+    StickPoint low{38.0f, 102.0f};
+    StickPoint high{190.0f, 202.0f};
+    stick.rest({62.0f, 156.0f});
+    check(!stick.left() && !stick.right() && !stick.down(), "resting stick is neutral");
+    stick.press(3, {100.0f, 150.0f}, low, high);
+    check(stick.active() && stick.touch() == 3 && !stick.right(), "stick starts under the finger");
+    stick.move({300.0f, 150.0f});
+    check(stick.right() && !stick.left() && std::fabs(stick.knob.x - 132.0f) < 0.01f, "stick goes right and clamps");
+    stick.move({70.0f, 160.0f});
+    check(stick.left() && !stick.right(), "stick goes left");
+    stick.move({110.0f, 190.0f});
+    check(stick.down() && !stick.left() && !stick.right(), "stick goes down");
+    stick.move({104.0f, 152.0f});
+    check(!stick.left() && !stick.right() && !stick.down(), "dead zone ignores small moves");
     return failures == 0 ? 0 : 1;
 }

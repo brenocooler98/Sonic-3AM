@@ -2,6 +2,7 @@
 
 #include "Audio.hpp"
 #include "Controls.hpp"
+#include "Hud.hpp"
 #include "Level.hpp"
 #include "Player.hpp"
 #include "SpriteSheet.hpp"
@@ -14,7 +15,7 @@ public:
     void frame(float delta);
 
 private:
-    enum class Screen { Title, Playing, Paused, Cleared };
+    enum class Screen { Title, Playing, Paused, Cleared, GameOver };
 
     static constexpr float ViewHeight = 240.0f;
     static constexpr float TickTime = 1.0f / 60.0f;
@@ -35,12 +36,22 @@ private:
     int tick = 0;
     int levelTicks = 0;
     int ringCount = 0;
+    int score = 0;
+    int lives = 3;
+    int enemyChain = 0;
+    int ringLifeGoal = 100;
+    int ringBonus = 0;
+    int timeBonus = 0;
     int respawnTimer = 0;
-    int clearedTicks = 0;
+    int screenTicks = 0;
     float rollRotation = 0.0f;
     float animationTime = 0.0f;
 
+    void newGame();
     void restart();
+    void finishLevel();
+    void loseLife();
+    void addScore(int points);
     void resizeView();
     void update();
     void updatePlayer();

@@ -36,13 +36,21 @@ void Game::unload() {
     audio.unload();
 }
 
+void Game::newGame() {
+    score = 0;
+    lives = 3;
+    restart();
+}
+
 void Game::restart() {
+    enemyChain = 0;
+    ringLifeGoal = 100;
     level = Level::bedroom();
     player.spawn(level.spawn);
     ringCount = 0;
     levelTicks = 0;
     respawnTimer = 0;
-    clearedTicks = 0;
+    screenTicks = 0;
     updateCamera(true);
 }
 
@@ -93,25 +101,25 @@ void Game::update() {
     bool pause = controls.takePause();
     if (screen == Screen::Title) {
         if (confirm) {
-            restart();
-            controls.consume();
+            newGame();
+            controls.reset();
             screen = Screen::Playing;
         }
         return;
     }
     if (screen == Screen::Paused) {
         if (confirm || pause) {
-            controls.consume();
+            controls.reset();
             screen = Screen::Playing;
             audio.setPaused(false);
         }
         return;
     }
-    if (screen == Screen::Cleared) {
-        ++clearedTicks;
-        if (confirm && clearedTicks > 60) {
+    if (screen == Screen::Cleared || screen == Screen::GameOver) {
+        ++screenTicks;
+        if (confirm && screenTicks > 60) {
             screen = Screen::Title;
-            restart();
+            newGame();
         }
         return;
     }
@@ -122,7 +130,7 @@ void Game::update() {
     }
     if (respawnTimer > 0) {
         if (--respawnTimer == 0) {
-            restart();
+            loseLife();
         }
         return;
     }
@@ -132,9 +140,35 @@ void Game::update() {
     updateEnemies();
     updateCamera(false);
     if (player.x >= level.goalX) {
-        screen = Screen::Cleared;
-        audio.play(SoundId::Switch);
+        finishLevel();
+    } else if (levelTicks >= 600 * 60 - 1 && respawnTimer == 0) {
+        audio.play(SoundId::Hurt);
+        respawnTimer = 70;
     }
+}
+
+void Game::finishLevel() {
+    int seconds = levelTicks / 60;
+    ringBonus = ringCount * 100;
+    timeBonus = seconds < 30 ? 50000 : seconds < 45 ? 10000 : seconds < 60 ? 5000 : seconds < 120 ? 2000 :
+        seconds < 180 ? 1000 : seconds < 300 ? 500 : 0;
+    addScore(ringBonus + timeBonus);
+    screen = Screen::Cleared;
+    screenTicks = 0;
+    audio.play(SoundId::Switch);
+}
+
+void Game::loseLife() {
+    if (--lives > 0) {
+        restart();
+        return;
+    }
+    screen = Screen::GameOver;
+    screenTicks = 0;
+}
+
+void Game::addScore(int points) {
+    score = std::min(score + points, 9999990);
 }
 
 void Game::updatePlayer() {
@@ -181,6 +215,10 @@ void Game::updateRings() {
         if (available && overlaps(player.x, player.y, 9, 17, ring.x, ring.y, 7, 7)) {
             ring.collected = true;
             ++ringCount;
+            if (ringCount >= ringLifeGoal && ringLifeGoal <= 200) {
+                ringLifeGoal += 100;
+                lives = std::min(lives + 1, 99);
+            }
             audio.play(SoundId::Ring);
         }
     }
@@ -189,6 +227,9 @@ void Game::updateRings() {
 }
 
 void Game::updateEnemies() {
+    if (player.grounded && !player.rolling) {
+        enemyChain = 0;
+    }
     for (Enemy& enemy : level.enemies) {
         if (!enemy.alive) {
             continue;
@@ -203,7 +244,9 @@ void Game::updateEnemies() {
             continue;
         }
         if (player.attacking()) {
+            static constexpr int ChainPoints[] = {100, 200, 500, 1000};
             enemy.alive = false;
+            addScore(ChainPoints[std::min(enemyChain++, 3)]);
             player.bounce();
             audio.play(SoundId::Hit);
         } else if (player.invulnerable == 0 && !player.hurt) {
@@ -563,23 +606,25 @@ void Game::drawHud() const {
         drawCentered("Unofficial fan game. Not affiliated with SEGA.", 222, 10, Fade(WHITE, 0.6f));
         return;
     }
-    int seconds = levelTicks / 60;
-    const char* clock = TextFormat("%d:%02d:%02d AM", 3 + seconds / 3600, seconds / 60 % 60, seconds % 60);
-    DrawText(clock, 13, 11, 20, BLACK);
-    DrawText(clock, 12, 10, 20, ClockRed);
-    const char* rings = TextFormat("RINGS %d", ringCount);
-    DrawText(rings, 13, 35, 10, BLACK);
-    DrawText(rings, 12, 34, 10, ringCount == 0 && tick % 30 < 15 ? ClockRed : RingGold);
+    Hud::draw({score, levelTicks / 60, ringCount, lives, tick}, playerSprites, ViewHeight);
+    float middle = viewWidth * 0.5f;
     if (screen == Screen::Paused) {
         DrawRectangleRec({0, 0, viewWidth, ViewHeight}, Fade(BLACK, 0.6f));
-        drawCentered("PAUSED", 104, 30, RAYWHITE);
+        Hud::drawTextCentered("PAUSED", middle, 112, WHITE);
+    }
+    if (screen == Screen::GameOver) {
+        DrawRectangleRec({0, 0, viewWidth, ViewHeight}, Fade(BLACK, 0.75f));
+        Hud::drawTextCentered("GAME  OVER", middle, 112, ClockRed);
     }
     if (screen == Screen::Cleared) {
-        drawCentered("LIGHTS ON!", 70, 30, RingGold);
-        drawCentered(TextFormat("%d rings in %d:%02d", ringCount, seconds / 60, seconds % 60), 112, 20, RAYWHITE);
-        if (clearedTicks > 60 && tick % 60 < 40) {
-            drawCentered("PRESS START", 146, 10, RAYWHITE);
-        }
+        Hud::drawTextCentered("LIGHTS ON", middle, 72, RingGold);
+        Hud::drawText("TIME BONUS", middle - 80, 100, RingGold);
+        Hud::drawTextRight(std::to_string(timeBonus), middle + 79, 100, WHITE);
+        Hud::drawText("RING BONUS", middle - 80, 116, RingGold);
+        Hud::drawTextRight(std::to_string(ringBonus), middle + 79, 116, WHITE);
+    }
+    if ((screen == Screen::Cleared || screen == Screen::GameOver) && screenTicks > 60 && tick % 60 < 40) {
+        Hud::drawTextCentered("PRESS START", middle, 148, WHITE);
     }
     if (respawnTimer > 0) {
         float fade = 1.0f - respawnTimer / 70.0f;

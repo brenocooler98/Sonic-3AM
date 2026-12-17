@@ -12,6 +12,7 @@
         "crouch": {"ticks": 8, "frames": ["crouch0001"]},
         "skid": {"ticks": 8, "frames": ["skid0000", "skid0001"]},
         "hurt": {"ticks": 6, "frames": ["hurt0000", "hurt0001"]},
-        "death": {"ticks": 8, "frames": ["death0000", "death0001"]}
+        "death": {"ticks": 8, "frames": ["death0000", "death0001"]},
+        "life": {"ticks": 1, "frames": ["life0000"]}
     }
 }

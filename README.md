@@ -8,10 +8,10 @@ Run over the bed, through toy track loops and past the alarm clocks to reach the
 
 | Action | Keyboard | Gamepad | Android |
 | --- | --- | --- | --- |
-| Move | Arrows / A D | D-pad / left stick | Left and right buttons |
-| Crouch / roll | Down / S | Down | Down button |
+| Move | Arrows / A D | D-pad / left stick | Analog stick on the left side |
+| Crouch / roll | Down / S | Down | Stick down |
 | Jump | Space / Z / W | A | Jump button |
-| Spin dash | Down + jump, release down | Down + A | Down + jump |
+| Spin dash | Down + jump, release down | Down + A | Stick down + jump |
 | Pause | Esc / P | Start | Pause button / back |
 
 ## Building
@@ -46,7 +46,7 @@ Rings, enemies and sounds use original placeholders until matching files are pla
 
 | File | Contents |
 | --- | --- |
-| `assets/sprites/player.png` + `player.txt` | `idle`, `walk`, `run`, `roll`, `crouch`, `charge`, `skid`, `hurt`, `death` |
+| `assets/sprites/player.png` + `player.txt` | `idle`, `walk`, `run`, `roll`, `crouch`, `charge`, `skid`, `hurt`, `death`, `life` |
 | `assets/sprites/ring.png` + `ring.txt` | `spin` |
 | `assets/sprites/enemy.png` + `enemy.txt` | `walk` |
 | `assets/sounds/*.wav` | `jump`, `ring`, `roll`, `charge`, `release`, `hit`, `hurt`, `switch` |
