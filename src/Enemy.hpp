@@ -4,6 +4,8 @@
 
 class Level;
 
+enum class ProjectileType { Toast, Gear, Shockwave };
+
 enum class EnemyType { Clock, Moth, Slipper, Toaster };
 
 struct Projectile {
@@ -12,6 +14,8 @@ struct Projectile {
     float velocityX;
     float velocityY;
     int life = 180;
+    float gravity = 0.12f;
+    ProjectileType type = ProjectileType::Toast;
 };
 
 struct Enemy {

@@ -2,7 +2,7 @@
 
 A classic 2D Sonic fan game set in your bedroom at 3 in the morning, written in C++17 with [raylib](https://github.com/raysan5/raylib).
 
-Sonic is woken up by a runaway alarm clock. Cross the bedroom, the hallway and the kitchen, dodging clocks, moths, bunny slippers and toasters, and turn on every light in the house.
+Sonic is woken up by a runaway alarm clock. Cross the bedroom, the hallway and the kitchen, dodging clocks, moths, bunny slippers and toasters, beat the giant clock and turn on every light in the house. Lamps along the way are checkpoints.
 
 ## Controls
 
@@ -42,17 +42,17 @@ Every push to `main` publishes an APK and a Windows zip as a pre-release.
 
 ## Custom assets
 
-Rings, enemies and sounds use original placeholders until matching files are placed in `assets`.
+Enemies and sounds use original placeholders until matching files are placed in `assets`.
 
 | File | Contents |
 | --- | --- |
-| `assets/sprites/player.png` + `player.txt` | `idle`, `walk`, `run`, `roll`, `crouch`, `charge`, `skid`, `hurt`, `death`, `life`, `sleep`, `scream`, `point` |
+| `assets/sprites/player.png` + `player.txt` | `idle`, `walk`, `run`, `roll`, `crouch`, `charge`, `skid`, `hurt`, `death`, `life`, `spring`, `sleep`, `scream`, `point` |
 | `assets/sprites/ring.png` + `ring.txt` | `spin` |
-| `assets/sprites/enemy.png` + `enemy.txt` | `clock`, `moth`, `slipper`, `toaster`, `toast` |
-| `assets/sounds/*.wav` | `jump`, `ring`, `roll`, `charge`, `release`, `hit`, `hurt`, `switch`, `alarm`, `toast` |
+| `assets/sprites/enemy.png` + `enemy.txt` | `clock`, `moth`, `slipper`, `toaster`, `toast`, `gear`, `shockwave` |
+| `assets/sounds/*.wav` | `jump`, `ring`, `roll`, `charge`, `release`, `hit`, `hurt`, `switch`, `alarm`, `toast`, `spring`, `checkpoint`, `boom` |
 | `assets/music/bedroom.ogg` | Looping level music |
 
-`player.xml` is a Sparrow atlas with every frame of the sheet. `player.json` sets the background colors, the frame center and the animations, each with its `ticks` per frame and frame names from the atlas. `ring` and `enemy` accept the same pair of files or a single `.txt`.
+`player.xml` is a Sparrow atlas with every frame of the sheet. `player.json` sets the background colors, the frame center and the animations, each with its `ticks` per frame and frame names from the atlas. `ring` uses the same layout and `enemy` accepts the same pair of files or a single `.txt`.
 
 A sprite `.txt` describes its sheet with one entry per line. Sprites face right.
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Audio.hpp"
+#include "Boss.hpp"
 #include "Controls.hpp"
 #include "Hud.hpp"
 #include "Intro.hpp"
@@ -26,6 +27,7 @@ private:
 
     Level level;
     Intro intro;
+    Boss boss;
     std::vector<Projectile> projectiles;
     Player player;
     Controls controls;
@@ -49,6 +51,9 @@ private:
     int ringBonus = 0;
     int timeBonus = 0;
     int levelIndex = 0;
+    int checkpoint = -1;
+    int checkpointTicks = 0;
+    int cardTicks = 0;
     int respawnTimer = 0;
     int screenTicks = 0;
     float rollRotation = 0.0f;
@@ -56,6 +61,7 @@ private:
 
     void newGame();
     void restart();
+    void enterLevel(int index);
     void finishLevel();
     void loseLife();
     void addScore(int points);
@@ -65,6 +71,8 @@ private:
     void updateRings();
     void updateEnemies();
     void updateProjectiles();
+    void updateObjects();
+    void updateBoss();
     void advance();
     void updateCamera(bool snap);
     void damage(float sourceX);

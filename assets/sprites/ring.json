@@ -1,0 +1,8 @@
+{
+    "image": "ring.png",
+    "atlas": "ring.xml",
+    "origin": [8, 8],
+    "animations": {
+        "spin": {"ticks": 6, "frames": ["spin0000", "spin0001", "spin0002", "spin0003", "spin0004", "spin0005"]}
+    }
+}

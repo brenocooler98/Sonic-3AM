@@ -37,18 +37,34 @@ void Game::unload() {
 void Game::newGame() {
     score = 0;
     lives = 3;
-    levelIndex = 0;
+    enterLevel(0);
+}
+
+void Game::enterLevel(int index) {
+    levelIndex = index;
+    checkpoint = -1;
+    checkpointTicks = 0;
     restart();
 }
 
 void Game::restart() {
+    boss = Boss();
     enemyChain = 0;
     ringLifeGoal = 100;
     level = Level::create(levelIndex);
     projectiles.clear();
-    player.spawn(level.spawn);
+    Point start = level.spawn;
+    for (int i = 0; i <= checkpoint && i < static_cast<int>(level.checkpoints.size()); ++i) {
+        level.checkpoints[i].lit = true;
+        start = {level.checkpoints[i].x, level.checkpoints[i].y - Player::HalfHeight};
+    }
+    player.spawn(start);
+    if (checkpoint >= 0) {
+        player.updateLayer(level, start.x);
+    }
     ringCount = 0;
-    levelTicks = 0;
+    levelTicks = checkpointTicks;
+    cardTicks = 0;
     respawnTimer = 0;
     screenTicks = 0;
     updateCamera(true);
@@ -145,15 +161,21 @@ void Game::update() {
         return;
     }
     ++levelTicks;
+    ++cardTicks;
+    level.update();
+    player.carry(level);
     updatePlayer();
+    updateObjects();
     updateRings();
     updateEnemies();
+    updateBoss();
     updateProjectiles();
     updateCamera(false);
-    if (player.x >= level.goalX && respawnTimer == 0) {
+    if (player.x >= level.goalX && respawnTimer == 0 && (!level.hasBoss() || boss.state == BossState::Dead)) {
         finishLevel();
     } else if (levelTicks >= 600 * 60 - 1 && respawnTimer == 0) {
         audio.play(SoundId::Hurt);
+        checkpointTicks = 0;
         respawnTimer = 70;
     }
 }
@@ -163,8 +185,7 @@ void Game::advance() {
         newGame();
         screen = Screen::Title;
     } else if (levelIndex + 1 < Level::Count) {
-        ++levelIndex;
-        restart();
+        enterLevel(levelIndex + 1);
         screen = Screen::Playing;
     } else {
         intro.start(true);
@@ -281,11 +302,82 @@ void Game::updateEnemies() {
     }
 }
 
+void Game::updateObjects() {
+    for (Spring& spring : level.springs) {
+        bool above = std::fabs(player.x - spring.x) < 18.0f && player.y + Player::HalfHeight >= spring.y - 14.0f &&
+            player.y < spring.y;
+        if (above && !player.hurt && player.velocityY >= -0.5f) {
+            player.y = spring.y - 14.0f - Player::HalfHeight;
+            player.launch(spring.power);
+            spring.pressed = 14;
+            audio.play(SoundId::Spring);
+        }
+    }
+    for (int i = checkpoint + 1; i < static_cast<int>(level.checkpoints.size()); ++i) {
+        if (player.x >= level.checkpoints[i].x) {
+            checkpoint = i;
+            checkpointTicks = levelTicks;
+            level.checkpoints[i].lit = true;
+            audio.play(SoundId::Checkpoint);
+        }
+    }
+    if (player.hurt || player.invulnerable > 0) {
+        return;
+    }
+    for (const Hazard& hazard : level.hazards) {
+        if (hazard.touches(player.x, player.y)) {
+            damage(player.x + (player.velocityX >= 0.0f ? 1.0f : -1.0f));
+            return;
+        }
+    }
+}
+
+void Game::updateBoss() {
+    if (!level.hasBoss() || boss.state == BossState::Dead) {
+        return;
+    }
+    if (boss.state == BossState::Waiting) {
+        if (player.x < level.arenaLeft + 60.0f) {
+            return;
+        }
+        boss.start(level);
+        audio.play(SoundId::Alarm);
+    }
+    float limited = std::clamp(player.x, level.arenaLeft + 12.0f, level.arenaRight - 12.0f);
+    if (limited != player.x) {
+        player.x = limited;
+        player.groundSpeed = 0.0f;
+        player.velocityX = 0.0f;
+    }
+    boss.update(level, player.x, projectiles);
+    if (boss.events.landed || boss.events.exploded) {
+        audio.play(SoundId::Boom);
+    }
+    if (boss.events.fired) {
+        audio.play(SoundId::Alarm);
+    }
+    if (respawnTimer > 0 || player.hurt || !boss.touches(player.x, player.y)) {
+        return;
+    }
+    if (player.attacking()) {
+        if (boss.hit()) {
+            audio.play(SoundId::Hit);
+            if (boss.state == BossState::Dying) {
+                addScore(1000);
+                projectiles.clear();
+            }
+        }
+        player.repel(boss.x);
+    } else if (player.invulnerable == 0) {
+        damage(boss.x);
+    }
+}
+
 void Game::updateProjectiles() {
     for (Projectile& toast : projectiles) {
         toast.x += toast.velocityX;
         toast.y += toast.velocityY;
-        toast.velocityY += 0.12f;
+        toast.velocityY += toast.gravity;
         --toast.life;
         if (toast.y > level.floorAt(toast.x)) {
             toast.life = 0;
@@ -359,14 +451,16 @@ void Game::drawScene() {
     drawLoops(false);
     Scenery::drawFloor(level, current);
     drawGoal();
+    Scenery::drawObjects(level, current);
     drawRings();
+    EnemyArt::drawBoss(boss, tick);
     for (const Enemy& enemy : level.enemies) {
         if (enemy.alive && visible(enemy.x, 30.0f)) {
             EnemyArt::draw(enemy, enemySprites, tick);
         }
     }
     for (const Projectile& toast : projectiles) {
-        EnemyArt::drawToast(toast, enemySprites, tick);
+        EnemyArt::drawProjectile(toast, enemySprites, tick);
     }
     drawPlayer();
     drawLoops(true);
@@ -442,6 +536,8 @@ void Game::drawPlayer() const {
         animation = "death";
     } else if (player.hurt) {
         animation = "hurt";
+    } else if (player.sprung && player.velocityY < 0.0f) {
+        animation = "spring";
     } else if (player.charging) {
         animation = "charge";
     } else if (player.rolling) {
@@ -513,6 +609,12 @@ void Game::drawLight() {
     for (const Projectile& toast : projectiles) {
         Scenery::glow(current, toast.x, toast.y, 34, {140, 100, 50, 255});
     }
+    for (const Ring& ring : level.rings) {
+        Scenery::glow(current, ring.x, ring.y, 20, {150, 140, 90, 255});
+    }
+    if (boss.fighting()) {
+        Scenery::glow(current, boss.x, boss.y, 130, {190, 80, 70, 255});
+    }
     Scenery::glow(current, level.goalX + 20, 320, 90, {150, 130, 80, 255});
     EndBlendMode();
     EndMode2D();
@@ -520,11 +622,11 @@ void Game::drawLight() {
 }
 
 void Game::drawTitleCard() const {
-    if (screen != Screen::Playing || levelTicks > 150 || respawnTimer > 0) {
+    if (screen != Screen::Playing || cardTicks > 150 || respawnTimer > 0) {
         return;
     }
-    float enter = std::min(levelTicks / 20.0f, 1.0f);
-    float leave = std::max((levelTicks - 120) / 30.0f, 0.0f);
+    float enter = std::min(cardTicks / 20.0f, 1.0f);
+    float leave = std::max((cardTicks - 120) / 30.0f, 0.0f);
     float slide = (1.0f - enter + leave) * viewWidth;
     float middle = viewWidth * 0.5f;
     DrawRectangleRec({-slide, 88, viewWidth, 44}, Fade(BLACK, 0.7f));
@@ -555,6 +657,13 @@ void Game::drawHud() const {
     }
     Hud::draw({score, levelTicks / 60, ringCount, lives, tick}, playerSprites, ViewHeight);
     float middle = viewWidth * 0.5f;
+    if (boss.fighting()) {
+        for (int i = 0; i < Boss::MaxHealth; ++i) {
+            Rectangle pip{middle - 47.0f + i * 12.0f, ViewHeight - 18.0f, 10.0f, 8.0f};
+            DrawRectangleRec({pip.x - 1, pip.y - 1, 12, 10}, BLACK);
+            DrawRectangleRec(pip, i < boss.health ? ClockRed : Color{70, 40, 50, 255});
+        }
+    }
     if (screen == Screen::Paused) {
         DrawRectangleRec({0, 0, viewWidth, ViewHeight}, Fade(BLACK, 0.6f));
         Hud::drawTextCentered("PAUSED", middle, 112, WHITE);

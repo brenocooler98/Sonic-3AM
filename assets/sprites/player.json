@@ -16,6 +16,7 @@
         "sleep": {"ticks": 8, "frames": ["blink0000"]},
         "scream": {"ticks": 8, "frames": ["death0000", "death0001"]},
         "point": {"ticks": 14, "frames": ["point0000", "point0001"]},
+        "spring": {"ticks": 8, "frames": ["spring0000"]},
         "life": {"ticks": 1, "frames": ["life0000"]}
     }
 }

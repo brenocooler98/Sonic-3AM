@@ -15,7 +15,7 @@ endif()
 
 option(SONIC3AM_TESTS "Build physics tests" OFF)
 
-add_library(physics STATIC src/Enemy.cpp src/Level.cpp src/Player.cpp src/Stick.cpp)
+add_library(physics STATIC src/Boss.cpp src/Enemy.cpp src/Level.cpp src/Player.cpp src/Stick.cpp)
 set_target_properties(physics PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 if(SONIC3AM_TESTS)

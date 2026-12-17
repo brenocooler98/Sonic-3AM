@@ -261,6 +261,7 @@ void Player::land(const Level& level) {
         hurt = false;
     }
     grounded = true;
+    sprung = false;
     jumping = false;
     rolling = false;
     controlLock = 0;
@@ -327,6 +328,7 @@ void Player::takeHit(float sourceX) {
     hurt = true;
     rolling = false;
     jumping = false;
+    sprung = false;
     invulnerable = 120;
     velocityX = x < sourceX ? -2.0f : 2.0f;
     velocityY = -4.0f;
@@ -335,5 +337,38 @@ void Player::takeHit(float sourceX) {
 void Player::bounce() {
     if (!grounded) {
         velocityY = velocityY > 0.0f ? -velocityY : velocityY + 1.0f;
+    }
+}
+
+void Player::launch(float power) {
+    velocityX = grounded ? groundSpeed * std::cos(angle) : velocityX;
+    detach();
+    rolling = false;
+    jumping = false;
+    sprung = true;
+    velocityY = -power;
+}
+
+void Player::repel(float sourceX) {
+    detach();
+    rolling = true;
+    jumping = false;
+    velocityX = x < sourceX ? -3.0f : 3.0f;
+    velocityY = -4.5f;
+}
+
+void Player::carry(const Level& level) {
+    if (!grounded || mode() != 0) {
+        return;
+    }
+    for (const Box& box : level.boxes) {
+        float previousTop = box.y - box.deltaY;
+        float previousLeft = box.x - box.deltaX;
+        if (box.moving() && std::fabs(y + HalfHeight - previousTop) < 4.0f && x + HalfWidth >= previousLeft &&
+            x - HalfWidth <= previousLeft + box.width) {
+            x += box.deltaX;
+            y += box.deltaY;
+            return;
+        }
     }
 }

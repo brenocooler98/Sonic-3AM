@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextureAtlas imagePath="ring.png">
+    <SubTexture name="spin0000" x="0" y="0" width="16" height="16"/>
+    <SubTexture name="spin0001" x="16" y="0" width="16" height="16"/>
+    <SubTexture name="spin0002" x="32" y="0" width="16" height="16"/>
+    <SubTexture name="spin0003" x="48" y="0" width="16" height="16"/>
+    <SubTexture name="spin0004" x="64" y="0" width="16" height="16"/>
+    <SubTexture name="spin0005" x="80" y="0" width="16" height="16"/>
+</TextureAtlas>

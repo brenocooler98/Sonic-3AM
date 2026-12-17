@@ -40,6 +40,7 @@ public:
     bool hurt = false;
     bool skidding = false;
     bool crouching = false;
+    bool sprung = false;
     bool facingRight = true;
     PlayerEvents events;
 
@@ -47,6 +48,10 @@ public:
     void update(const Input& input, const Level& level);
     void takeHit(float sourceX);
     void bounce();
+    void launch(float power);
+    void repel(float sourceX);
+    void carry(const Level& level);
+    void updateLayer(const Level& level, float previousX);
     bool attacking() const;
     int mode() const;
 
@@ -58,7 +63,6 @@ private:
     void pushFromWalls(const Level& level);
     void attachToGround(const Level& level);
     void land(const Level& level);
-    void updateLayer(const Level& level, float previousX);
     void detach();
     Probe probe(int probeMode) const;
 };

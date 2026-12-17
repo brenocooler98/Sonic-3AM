@@ -46,7 +46,7 @@ void drawBedroomWall(const Level&, const View& view) {
     for (float stripe = stripeStart; stripe < left - parallax + view.width + 48.0f; stripe += 48.0f) {
         DrawRectangleRec({stripe + parallax, top - 2, 24, view.height + 4}, WallLight);
     }
-    for (int i = 0; i < 8; ++i) {
+    for (int i = 0; i < 18; ++i) {
         float x = 170.0f + i * 480.0f + parallax;
         if (!view.visible(x, 140.0f)) {
             continue;
@@ -157,7 +157,7 @@ void drawKitchenWall(const Level&, const View& view) {
     for (float y = std::floor(top / 24.0f) * 24.0f; y < top + view.height + 24.0f; y += 24.0f) {
         DrawRectangleRec({left - 2, y, view.width + 4, 1}, {54, 76, 96, 255});
     }
-    for (int i = 0; i < 12; ++i) {
+    for (int i = 0; i < 14; ++i) {
         float x = 240.0f + i * 400.0f + parallax;
         if (!view.visible(x, 130.0f)) {
             continue;
@@ -274,6 +274,68 @@ void drawGround(const Level& level, const View& view) {
 }
 }
 
+void Scenery::drawObjects(const Level& level, const View& view) {
+    for (const Hazard& hazard : level.hazards) {
+        if (!view.visible(hazard.x + hazard.width * 0.5f, hazard.width)) {
+            continue;
+        }
+        if (hazard.type == HazardType::Burner) {
+            Color coil = hazard.active() ? Color{255, 120, 40, 255} :
+                hazard.warming() ? Color{200, 60, 40, 255} : Color{70, 70, 80, 255};
+            DrawRectangleRec({hazard.x - 2, hazard.y - 2, hazard.width + 4, 4}, {40, 42, 52, 255});
+            DrawRectangleRec({hazard.x, hazard.y - 2, hazard.width, 2}, coil);
+            if (hazard.active()) {
+                for (float x = hazard.x + 4; x < hazard.x + hazard.width - 2; x += 8.0f) {
+                    float flame = 14.0f + std::sin(view.tick * 0.5f + x) * 6.0f;
+                    DrawTriangle({x, hazard.y - 2 - flame}, {x - 5, hazard.y - 2}, {x + 5, hazard.y - 2},
+                        {255, 120, 40, 255});
+                    DrawTriangle({x, hazard.y - 2 - flame * 0.55f}, {x - 3, hazard.y - 2}, {x + 3, hazard.y - 2},
+                        {255, 226, 110, 255});
+                }
+            }
+            continue;
+        }
+        static const Color TackColors[] = {{232, 72, 84, 255}, {72, 150, 232, 255}, {250, 190, 60, 255}};
+        int count = std::max(1, static_cast<int>(hazard.width / 8.0f));
+        float step = hazard.width / count;
+        for (int i = 0; i < count; ++i) {
+            float x = hazard.x + step * (i + 0.5f);
+            if (level.theme == Theme::Kitchen) {
+                DrawRectangleRec({x - 3, hazard.y - 5, 6, 5}, {150, 160, 172, 255});
+                for (float tine : {-3.0f, -0.5f, 2.0f}) {
+                    DrawRectangleRec({x + tine, hazard.y - 14, 1, 10}, {222, 230, 238, 255});
+                }
+            } else {
+                DrawTriangle({x, hazard.y - 14}, {x - 2.5f, hazard.y - 3}, {x + 2.5f, hazard.y - 3},
+                    {222, 230, 238, 255});
+                DrawRectangleRec({x - 3.5f, hazard.y - 4, 7, 4}, TackColors[i % 3]);
+            }
+        }
+    }
+    for (const Spring& spring : level.springs) {
+        if (!view.visible(spring.x, 20.0f)) {
+            continue;
+        }
+        float height = spring.pressed > 0 ? 20.0f : 11.0f;
+        for (float coil = 3.0f; coil < height - 2.0f; coil += 4.0f) {
+            DrawLineEx({spring.x - 8, spring.y - coil}, {spring.x + 8, spring.y - coil - 2}, 1.5f, {190, 200, 212, 255});
+        }
+        DrawRectangleRec({spring.x - 11, spring.y - 3, 22, 3}, {70, 78, 96, 255});
+        DrawRectangleRounded({spring.x - 12, spring.y - height - 3, 24, 5}, 0.6f, 4, {236, 72, 84, 255});
+    }
+    for (const Checkpoint& lamp : level.checkpoints) {
+        if (!view.visible(lamp.x, 30.0f)) {
+            continue;
+        }
+        Color shade = lamp.lit ? Color{255, 226, 130, 255} : Color{104, 112, 150, 255};
+        DrawRectangleRec({lamp.x - 8, lamp.y - 3, 16, 3}, {126, 84, 62, 255});
+        DrawRectangleRec({lamp.x - 1, lamp.y - 40, 3, 38}, {170, 120, 82, 255});
+        DrawTriangle({lamp.x, lamp.y - 66}, {lamp.x - 15, lamp.y - 38}, {lamp.x + 15, lamp.y - 38}, shade);
+        DrawRectangleRec({lamp.x - 6, lamp.y - 58, 12, 4}, shade);
+        DrawRectangleRec({lamp.x - 15, lamp.y - 40, 30, 2}, lamp.lit ? RAYWHITE : Color{80, 86, 120, 255});
+    }
+}
+
 void Scenery::glow(const View& view, float x, float y, float radius, Color color) {
     if (view.visible(x, radius)) {
         DrawCircleGradient(static_cast<int>(x), static_cast<int>(y), radius, color, BLACK);
@@ -304,8 +366,20 @@ void Scenery::drawFloor(const Level& level, const View& view) {
 }
 
 void Scenery::drawLights(const Level& level, const View& view) {
+    for (const Checkpoint& lamp : level.checkpoints) {
+        if (lamp.lit) {
+            glow(view, lamp.x, lamp.y - 44, 110, {190, 150, 80, 255});
+        }
+    }
+    for (const Hazard& hazard : level.hazards) {
+        if (hazard.type == HazardType::Spikes) {
+            glow(view, hazard.x + hazard.width * 0.5f, hazard.y - 6, 40, {80, 84, 100, 255});
+        } else if (hazard.active()) {
+            glow(view, hazard.x + hazard.width * 0.5f, hazard.y - 10, 70, {190, 100, 40, 255});
+        }
+    }
     if (level.theme == Theme::Bedroom) {
-        for (int i = 0; i < 8; i += 2) {
+        for (int i = 0; i < 18; i += 2) {
             glow(view, 170.0f + i * 480.0f + view.target.x * 0.5f, 210, 170, {70, 88, 130, 255});
         }
         glow(view, 4928, 240, 40, {90, 20, 30, 255});
@@ -314,7 +388,7 @@ void Scenery::drawLights(const Level& level, const View& view) {
             glow(view, x, 290, 100, {120, 96, 50, 255});
         }
     } else {
-        for (int i = 0; i < 12; ++i) {
+        for (int i = 0; i < 14; ++i) {
             float x = 240.0f + i * 400.0f + view.target.x * 0.4f;
             if (i % 3 == 0) {
                 glow(view, x, 290, 110, {90, 120, 130, 255});

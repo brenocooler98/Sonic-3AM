@@ -19,6 +19,7 @@ struct View {
 
 namespace Scenery {
 void drawBackground(const Level& level, const View& view);
+void drawObjects(const Level& level, const View& view);
 void drawFloor(const Level& level, const View& view);
 Color ambient(Theme theme);
 void drawLights(const Level& level, const View& view);

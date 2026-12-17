@@ -99,10 +99,75 @@ void EnemyArt::draw(const Enemy& enemy, const SpriteSheet& sprites, int tick) {
     }
 }
 
-void EnemyArt::drawToast(const Projectile& toast, const SpriteSheet& sprites, int tick) {
-    if (sprites.draw("toast", tick, {toast.x, toast.y}, 5.0f, false, tick * 8.0f)) {
+void EnemyArt::drawProjectile(const Projectile& shot, const SpriteSheet& sprites, int tick) {
+    static constexpr const char* Names[] = {"toast", "gear", "shockwave"};
+    float rotation = shot.type == ProjectileType::Shockwave ? 0.0f : tick * 8.0f;
+    if (sprites.draw(Names[static_cast<int>(shot.type)], tick, {shot.x, shot.y}, 5.0f, shot.velocityX < 0.0f, rotation)) {
         return;
     }
-    DrawRectanglePro({toast.x, toast.y, 13, 12}, {6.5f, 6.0f}, tick * 8.0f, {150, 92, 50, 255});
-    DrawRectanglePro({toast.x, toast.y, 9, 8}, {4.5f, 4.0f}, tick * 8.0f, {232, 180, 108, 255});
+    if (shot.type == ProjectileType::Gear) {
+        for (int tooth = 0; tooth < 3; ++tooth) {
+            DrawRectanglePro({shot.x, shot.y, 15, 4}, {7.5f, 2}, rotation + tooth * 60.0f, {196, 142, 52, 255});
+        }
+        DrawCircleV({shot.x, shot.y}, 5.5f, BellGold);
+        DrawCircleV({shot.x, shot.y}, 2, {92, 62, 40, 255});
+    } else if (shot.type == ProjectileType::Shockwave) {
+        float rise = 9.0f + std::sin(tick * 0.7f) * 4.0f;
+        DrawTriangle({shot.x, shot.y + 7 - rise * 1.5f}, {shot.x - 9, shot.y + 7}, {shot.x + 9, shot.y + 7},
+            {255, 130, 70, 255});
+        DrawTriangle({shot.x, shot.y + 7 - rise}, {shot.x - 5, shot.y + 7}, {shot.x + 5, shot.y + 7},
+            {255, 236, 150, 255});
+    } else {
+        DrawRectanglePro({shot.x, shot.y, 13, 12}, {6.5f, 6.0f}, rotation, {150, 92, 50, 255});
+        DrawRectanglePro({shot.x, shot.y, 9, 8}, {4.5f, 4.0f}, rotation, {232, 180, 108, 255});
+    }
+}
+
+void EnemyArt::drawBoss(const Boss& boss, int tick) {
+    if (boss.state == BossState::Waiting || boss.state == BossState::Dead) {
+        return;
+    }
+    bool alarm = boss.state == BossState::Alarm;
+    bool dying = boss.state == BossState::Dying;
+    float squash = boss.state == BossState::Crouch ? 7.0f : 0.0f;
+    float shake = alarm || dying ? std::sin(tick * 1.7f) * 3.0f : 0.0f;
+    Vector2 center{boss.x + shake, boss.y + squash};
+    float step = boss.state == BossState::Walk ? std::sin(tick * 0.22f) * 5.0f : 0.0f;
+    bool blink = boss.flash > 0 && tick % 6 < 3;
+    Color body = blink ? RAYWHITE : boss.angry() ? Color{206, 34, 44, 255} : Color{166, 44, 66, 255};
+    const Color metal{70, 64, 84, 255};
+
+    DrawRectangleRec({center.x - 20, center.y + 26 - std::max(step, 0.0f), 11, 14 - squash}, metal);
+    DrawRectangleRec({center.x + 9, center.y + 26 - std::max(-step, 0.0f), 11, 14 - squash}, metal);
+    DrawLineEx({center.x, center.y - 30}, {center.x, center.y - 42}, 3, metal);
+    for (float side : {-1.0f, 1.0f}) {
+        DrawCircleV({center.x + side * 20, center.y - 27}, 12, {196, 142, 52, 255});
+        DrawCircleV({center.x + side * 20, center.y - 28}, 9.5f, BellGold);
+    }
+    DrawCircleV({center.x + (alarm ? std::sin(tick * 1.2f) * 9.0f : 0.0f), center.y - 42}, 4.5f, metal);
+    DrawCircleV(center, 30, body);
+    DrawCircleV(center, 24, {244, 238, 218, 255});
+    for (int hour = 0; hour < 12; ++hour) {
+        float angle = hour * PI / 6.0f;
+        DrawCircleV({center.x + std::cos(angle) * 20.5f, center.y + std::sin(angle) * 20.5f}, 1.4f, metal);
+    }
+    for (float side : {-1.0f, 1.0f}) {
+        Vector2 eye{center.x + side * 8.5f, center.y - 4};
+        DrawCircleV(eye, 6, RAYWHITE);
+        DrawCircleLinesV(eye, 6, metal);
+        DrawCircleV({eye.x + boss.direction * 2.0f, eye.y + 1}, 2.5f, {200, 30, 40, 255});
+        DrawLineEx({center.x + side * 16, center.y - 14}, {center.x + side * 3, center.y - 8}, 3, metal);
+    }
+    DrawRectangleRounded({center.x - 10, center.y + 6, 20, alarm ? 12.0f : 6.0f}, 0.5f, 4, {70, 20, 30, 255});
+    for (float tooth : {-8.0f, -2.0f, 4.0f}) {
+        DrawRectangleRec({center.x + tooth, center.y + 6, 4, 3}, RAYWHITE);
+    }
+    if (dying) {
+        for (int i = 0; i < 5; ++i) {
+            float phase = std::fmod(tick * 1.0f + i * 11.0f, 30.0f) / 30.0f;
+            Vector2 blast{boss.x + std::sin(i * 2.4f + tick / 30) * 30.0f, boss.y + std::cos(i * 3.1f + tick / 30) * 28.0f};
+            DrawCircleV(blast, 4.0f + phase * 14.0f, Fade({255, 170, 60, 255}, 1.0f - phase));
+            DrawCircleV(blast, 2.0f + phase * 7.0f, Fade({255, 246, 200, 255}, 1.0f - phase));
+        }
+    }
 }

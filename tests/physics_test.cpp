@@ -1,3 +1,4 @@
+#include "../src/Boss.hpp"
 #include "../src/Player.hpp"
 #include "../src/Stick.hpp"
 
@@ -99,9 +100,22 @@ int main() {
         Input botInput;
         int frames = 0;
         int airFrames = 0;
+        int spikesHit = 0;
         for (; frames < 60 * 180 && bot.x < level.goalX; ++frames) {
             botInput.right = true;
+            level.update();
+            bot.carry(level);
             bool blocked = bot.grounded && std::fabs(bot.groundSpeed) < 0.2f && bot.controlLock == 0;
+            for (const Hazard& hazard : level.hazards) {
+                float ahead = hazard.x - bot.x;
+                bool sameHeight = std::fabs(bot.y + Player::HalfHeight - hazard.y) < 8.0f;
+                blocked = blocked || (bot.grounded && sameHeight && ahead > 0.0f && ahead < 34.0f + bot.groundSpeed * 4.0f);
+                bool struck = hazard.type == HazardType::Spikes && hazard.touches(bot.x, bot.y);
+                if (struck) {
+                    std::printf("spikes %.0f touched at %.1f %.1f\n", hazard.x, bot.x, bot.y);
+                }
+                spikesHit += struck ? 1 : 0;
+            }
             botInput.jumpPressed = blocked && frames > 20;
             botInput.jump = !bot.grounded || botInput.jumpPressed;
             bot.update(botInput, level);
@@ -112,6 +126,7 @@ int main() {
         }
         std::printf("bot x %.1f y %.1f frames %d air %d\n", bot.x, bot.y, frames, airFrames);
         check(bot.x >= level.goalX, "bot reaches the light switch");
+        check(spikesHit == 0, "bot can jump every spike");
 
         unsigned seed = 7;
         bool stable = true;
@@ -128,6 +143,8 @@ int main() {
                 }
                 input.jumpPressed = (value >> 3) % 40 == 0;
                 input.jump = input.jumpPressed || (input.jump && value % 20 != 0);
+                level.update();
+                player.carry(level);
                 player.update(input, level);
                 bool valid = std::isfinite(player.x) && std::isfinite(player.y) && player.x >= 9.0f &&
                     player.x <= level.width - 9.0f && player.y < level.floorAt(player.x) && player.y > -600.0f;
@@ -151,6 +168,40 @@ int main() {
         }
         check(enemiesValid, "enemies stay in their area");
     }
+    Level kitchen = Level::kitchen();
+    Boss boss;
+    std::vector<Projectile> shots;
+    boss.start(kitchen);
+    bool inArena = true;
+    for (int i = 0; i < 3600; ++i) {
+        boss.update(kitchen, 7700.0f + (i / 300 % 2) * 200.0f, shots);
+        inArena = inArena && boss.x >= kitchen.arenaLeft && boss.x <= kitchen.arenaRight && boss.y <= 360.1f;
+    }
+    check(inArena && !shots.empty(), "boss attacks inside the arena");
+    int hits = 0;
+    for (int i = 0; i < 2000 && boss.state != BossState::Dead; ++i) {
+        hits += boss.hit() ? 1 : 0;
+        boss.update(kitchen, 7700.0f, shots);
+    }
+    check(hits == Boss::MaxHealth && boss.state == BossState::Dead, "boss falls after eight hits");
+
+    Player rider;
+    Box lift{100.0f, 300.0f, 120.0f, 10.0f, true, 50.0f, 30.0f, 100.0f, 300.0f};
+    Level room = Level::bedroom();
+    room.boxes = {lift};
+    room.springs.clear();
+    rider.spawn({160.0f, 280.0f});
+    bool riding = true;
+    for (int i = 0; i < 600; ++i) {
+        room.update();
+        rider.carry(room);
+        rider.update(Input(), room);
+        riding = riding && rider.grounded && std::fabs(rider.x - room.boxes[0].x - 60.0f) < 2.0f;
+    }
+    check(riding, "player rides moving platform");
+    rider.launch(10.0f);
+    check(!rider.grounded && rider.velocityY == -10.0f, "spring launches player");
+
     Stick stick;
     StickPoint low{38.0f, 102.0f};
     StickPoint high{190.0f, 202.0f};
