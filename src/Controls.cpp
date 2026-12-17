@@ -73,7 +73,6 @@ void Controls::pollTouches(float viewWidth, float viewHeight, float scale, Vecto
 }
 
 void Controls::reset() {
-    state = Input();
     jumpQueued = false;
 }
 
@@ -88,7 +87,6 @@ Input Controls::consume() {
 bool Controls::takeConfirm() {
     bool value = confirmQueued;
     confirmQueued = false;
-    jumpQueued = jumpQueued && !value;
     return value;
 }
 
