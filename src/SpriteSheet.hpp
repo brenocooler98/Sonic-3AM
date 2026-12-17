@@ -28,6 +28,8 @@ private:
     Texture2D texture{};
     std::map<std::string, Animation> animations;
 
+    bool loadAtlas(const std::string& name);
+    bool loadText(const std::string& name);
     void parse(const std::string& text, Image& image);
     void addStrip(Animation& animation, const Image& image, Rectangle area);
 };

@@ -1,6 +1,10 @@
 #include "SpriteSheet.hpp"
 
+#include <nlohmann/json.hpp>
+
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
 #include <sstream>
 
 namespace {
@@ -27,9 +31,91 @@ Color parseColor(const std::string& value, const Image& image) {
     return {static_cast<unsigned char>(hex >> 16), static_cast<unsigned char>(hex >> 8),
         static_cast<unsigned char>(hex), 255};
 }
+
+std::string readText(const std::string& path) {
+    char* data = LoadFileText(path.c_str());
+    std::string text = data != nullptr ? data : "";
+    UnloadFileText(data);
+    return text;
+}
+
+std::string attribute(const std::string& tag, const std::string& name) {
+    size_t start = tag.find(" " + name + "=\"");
+    if (start == std::string::npos) {
+        return "";
+    }
+    start += name.size() + 3;
+    size_t end = tag.find('"', start);
+    return end == std::string::npos ? "" : tag.substr(start, end - start);
+}
+
+float number(const std::string& tag, const std::string& name) {
+    return std::strtof(attribute(tag, name).c_str(), nullptr);
+}
+
+std::map<std::string, Frame> parseAtlas(const std::string& xml, Vector2 origin) {
+    std::map<std::string, Frame> frames;
+    size_t start = xml.find("<SubTexture");
+    while (start != std::string::npos) {
+        size_t end = xml.find('>', start);
+        if (end == std::string::npos) {
+            break;
+        }
+        std::string tag = xml.substr(start, end - start);
+        Frame frame;
+        frame.area = {number(tag, "x"), number(tag, "y"), number(tag, "width"), number(tag, "height")};
+        frame.origin = {origin.x + number(tag, "frameX"), origin.y + number(tag, "frameY")};
+        frames[attribute(tag, "name")] = frame;
+        start = xml.find("<SubTexture", end);
+    }
+    return frames;
+}
 }
 
 bool SpriteSheet::load(const std::string& name) {
+    return loadAtlas(name) || loadText(name);
+}
+
+bool SpriteSheet::loadAtlas(const std::string& name) {
+    using nlohmann::json;
+    json data = json::parse(readText("sprites/" + name + ".json"), nullptr, false);
+    if (!data.is_object()) {
+        return false;
+    }
+    try {
+        Vector2 origin{data.at("origin").at(0).get<float>(), data.at("origin").at(1).get<float>()};
+        std::string xml = readText("sprites/" + data.value("atlas", name + ".xml"));
+        std::map<std::string, Frame> frames = parseAtlas(xml, origin);
+        for (const auto& [key, value] : data.at("animations").items()) {
+            Animation animation;
+            animation.ticks = std::max(value.value("ticks", 6), 1);
+            for (const json& entry : value.at("frames")) {
+                std::string frameName = entry.is_string() ? entry.get<std::string>() : entry.at("name").get<std::string>();
+                int repeat = entry.is_object() ? std::clamp(entry.value("repeat", 1), 1, 1000) : 1;
+                auto found = frames.find(frameName);
+                if (found != frames.end()) {
+                    animation.frames.insert(animation.frames.end(), repeat, found->second);
+                }
+            }
+            animations[key] = animation;
+        }
+        Image image = LoadImage(("sprites/" + data.value("image", name + ".png")).c_str());
+        if (IsImageValid(image)) {
+            ImageFormat(&image, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+            for (const json& color : data.value("background", json::array())) {
+                removeColor(image, parseColor(color.get<std::string>(), image));
+            }
+            texture = LoadTextureFromImage(image);
+        }
+        UnloadImage(image);
+    } catch (const json::exception& error) {
+        TraceLog(LOG_WARNING, "SPRITES: %s", error.what());
+        animations.clear();
+    }
+    return loaded();
+}
+
+bool SpriteSheet::loadText(const std::string& name) {
     std::string base = "sprites/" + name;
     char* text = LoadFileText((base + ".txt").c_str());
     if (text == nullptr) {
@@ -172,6 +258,9 @@ bool SpriteSheet::draw(const std::string& name, int tick, Vector2 center, float 
     const Animation& animation = found->second;
     const Frame& frame = animation.frames[(tick / animation.ticks) % animation.frames.size()];
     Rectangle source = frame.area;
+    if (rotation == 0.0f) {
+        center = {std::floor(center.x), std::floor(center.y)};
+    }
     Rectangle target{center.x, center.y, source.width, source.height};
     Vector2 origin = frame.origin;
     if (frame.grounded) {

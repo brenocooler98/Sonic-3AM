@@ -48,7 +48,7 @@ void Game::restart() {
 
 void Game::resizeView() {
     float aspect = static_cast<float>(GetScreenWidth()) / std::max(GetScreenHeight(), 1);
-    float width = std::round(std::clamp(aspect * ViewHeight, 320.0f, 576.0f));
+    float width = std::round(std::clamp(aspect * ViewHeight, 320.0f, 576.0f) * 0.5f) * 2.0f;
     if (scene.id != 0 && width == viewWidth) {
         return;
     }

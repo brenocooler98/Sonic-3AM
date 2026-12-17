@@ -37,7 +37,13 @@ FetchContent_Declare(raylib
     GIT_TAG 5.5
     GIT_SHALLOW TRUE
 )
-FetchContent_MakeAvailable(raylib)
+set(JSON_BuildTests OFF CACHE INTERNAL "")
+FetchContent_Declare(json
+    GIT_REPOSITORY https://github.com/nlohmann/json.git
+    GIT_TAG v3.11.3
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(raylib json)
 
 set(SOURCES
     src/main.cpp
@@ -50,10 +56,10 @@ set(SOURCES
 if(ANDROID)
     add_library(sonic3am SHARED ${SOURCES})
     target_link_options(sonic3am PRIVATE -u ANativeActivity_onCreate -Wl,-z,max-page-size=16384)
-    target_link_libraries(sonic3am PRIVATE physics raylib log android EGL GLESv2 OpenSLES)
+    target_link_libraries(sonic3am PRIVATE physics raylib nlohmann_json::nlohmann_json log android EGL GLESv2 OpenSLES)
 else()
     add_executable(sonic3am ${SOURCES})
-    target_link_libraries(sonic3am PRIVATE physics raylib)
+    target_link_libraries(sonic3am PRIVATE physics raylib nlohmann_json::nlohmann_json)
     if(WIN32)
         set_target_properties(sonic3am PROPERTIES WIN32_EXECUTABLE ON OUTPUT_NAME Sonic3AM)
         if(MSVC)

@@ -42,7 +42,7 @@ Every push to `main` publishes an APK and a Windows zip as a pre-release.
 
 ## Custom assets
 
-The game ships with original placeholder art and generated sounds. Files placed in `assets` replace them at startup on both platforms.
+Rings, enemies and sounds use original placeholders until matching files are placed in `assets`.
 
 | File | Contents |
 | --- | --- |
@@ -52,7 +52,9 @@ The game ships with original placeholder art and generated sounds. Files placed 
 | `assets/sounds/*.wav` | `jump`, `ring`, `roll`, `charge`, `release`, `hit`, `hurt`, `switch` |
 | `assets/music/bedroom.ogg` | Looping level music |
 
-Each sprite `.txt` describes its sheet with one entry per line. Sprites face right.
+`player.xml` is a Sparrow atlas with every frame of the sheet. `player.json` sets the background colors, the frame center and the animations, each with its `ticks` per frame and frame names from the atlas. `ring` and `enemy` accept the same pair of files or a single `.txt`.
+
+A sprite `.txt` describes its sheet with one entry per line. Sprites face right.
 
 | Entry | Meaning |
 | --- | --- |
@@ -77,7 +79,7 @@ strip roll 0 96 200 40 3
 
 ## Credits
 
-The layout in `assets/sprites/player.txt` matches [Sonic (Sonic 1-Style, Expanded)](https://www.spriters-resource.com/custom_edited/sonicthehedgehogcustoms/asset/265141/), submitted by CopperTheFox to The Spriters Resource.
+The player sheet in `assets/sprites/player.png` is [Sonic (Sonic 1-Style, Expanded)](https://www.spriters-resource.com/custom_edited/sonicthehedgehogcustoms/asset/265141/), submitted by CopperTheFox to The Spriters Resource.
 
 ## Disclaimer
 

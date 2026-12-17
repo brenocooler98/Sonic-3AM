@@ -1,0 +1,17 @@
+{
+    "image": "player.png",
+    "atlas": "player.xml",
+    "background": ["00AA00", "005500"],
+    "origin": [27, 28],
+    "animations": {
+        "idle": {"ticks": 8, "frames": [{"name": "idle0000", "repeat": 24}, "blink0000"]},
+        "walk": {"ticks": 8, "frames": ["walk0000", "walk0001", "walk0002", "walk0003", "walk0004", "walk0005"]},
+        "run": {"ticks": 8, "frames": ["run0000", "run0001", "run0002", "run0003"]},
+        "roll": {"ticks": 5, "frames": ["roll0000", "ball0000", "roll0001", "ball0000", "roll0002", "ball0000", "roll0003", "ball0000"]},
+        "charge": {"ticks": 2, "frames": ["charge0000", "charge0001", "charge0002", "charge0003", "charge0004", "charge0005"]},
+        "crouch": {"ticks": 8, "frames": ["crouch0001"]},
+        "skid": {"ticks": 8, "frames": ["skid0000", "skid0001"]},
+        "hurt": {"ticks": 6, "frames": ["hurt0000", "hurt0001"]},
+        "death": {"ticks": 8, "frames": ["death0000", "death0001"]}
+    }
+}
