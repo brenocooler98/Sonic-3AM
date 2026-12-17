@@ -52,11 +52,25 @@ The game ships with original placeholder art and generated sounds. Files placed 
 | `assets/sounds/*.wav` | `jump`, `ring`, `roll`, `charge`, `release`, `hit`, `hurt`, `switch` |
 | `assets/music/bedroom.ogg` | Looping level music |
 
-Each line of a sprite `.txt` describes one animation as `name x y width height frames ticks`. Frames are laid out left to right, sprites face right, and the PNG background must be transparent. The player is centered 20 pixels above the ground.
+Each sprite `.txt` describes its sheet with one entry per line. Sprites face right.
+
+| Entry | Meaning |
+| --- | --- |
+| `background auto` | Makes the color of the top left pixel transparent |
+| `background RRGGBB` | Makes that color transparent, can be repeated |
+| `strip name x y width height ticks` | Finds every frame inside the area, split by empty columns |
+| `frame name x y width height` | Adds one frame standing on the ground |
+| `frame name x y width height originX originY` | Adds one frame with a custom center |
+| `ticks name value` | Sets how long each frame lasts, at 60 ticks per second |
+| `name x y width height frames ticks` | Adds a row of equally sized frames, centered |
+
+`background` entries must come before `strip` entries. Example:
 
 ```
-idle 0 0 40 40 1 1
-walk 0 40 40 40 6 6
+background auto
+strip idle 0 0 40 48 6
+strip walk 0 48 300 48 6
+strip roll 0 96 200 40 3
 ```
 
 ## Disclaimer

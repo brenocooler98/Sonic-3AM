@@ -401,7 +401,7 @@ void Game::drawRings() const {
             continue;
         }
         Vector2 center{ring.x, ring.y};
-        if (ringSprites.draw("spin", tick, center, false, 0.0f)) {
+        if (ringSprites.draw("spin", tick, center, 8.0f, false, 0.0f)) {
             continue;
         }
         float width = std::fabs(std::cos(tick * 0.08f)) * 6.0f + 1.5f;
@@ -419,7 +419,7 @@ void Game::drawEnemies() const {
         }
         float shake = std::sin(tick * 0.9f) * 1.2f;
         Vector2 center{enemy.x + shake, enemy.y};
-        if (enemySprites.draw("walk", tick, {enemy.x, enemy.y}, enemy.direction < 0.0f, 0.0f)) {
+        if (enemySprites.draw("walk", tick, {enemy.x, enemy.y}, 13.0f, enemy.direction < 0.0f, 0.0f)) {
             continue;
         }
         float step = std::sin(tick * 0.3f) * 3.0f;
@@ -472,8 +472,8 @@ void Game::drawPlayer() const {
     } else if (speed > 0.1f || !player.grounded) {
         animation = "walk";
     }
-    if (playerSprites.draw(animation, tick, center, !player.facingRight, rotation) ||
-        playerSprites.draw("idle", tick, center, !player.facingRight, rotation)) {
+    if (playerSprites.draw(animation, tick, center, Player::HalfHeight, !player.facingRight, rotation) ||
+        playerSprites.draw("idle", tick, center, Player::HalfHeight, !player.facingRight, rotation)) {
         return;
     }
 
