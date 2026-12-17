@@ -49,7 +49,7 @@ Enemies and sounds use original placeholders until matching files are placed in 
 | `assets/sprites/player.png` + `player.txt` | `idle`, `walk`, `run`, `roll`, `crouch`, `charge`, `skid`, `hurt`, `death`, `life`, `spring`, `sleep`, `scream`, `point` |
 | `assets/sprites/ring.png` + `ring.txt` | `spin` |
 | `assets/sprites/enemy.png` + `enemy.txt` | `clock`, `moth`, `slipper`, `toaster`, `toast`, `gear`, `shockwave` |
-| `assets/sounds/*.wav` | `jump`, `ring`, `roll`, `charge`, `release`, `hit`, `hurt`, `switch`, `alarm`, `toast`, `spring`, `checkpoint`, `boom` |
+| `assets/sounds/*.wav` | `jump`, `ring`, `roll`, `charge`, `release`, `hit`, `hurt`, `switch`, `alarm`, `toast`, `spring`, `checkpoint`, `boom`, `enemy` |
 | `assets/music/bedroom.ogg` | Looping level music |
 
 `player.xml` is a Sparrow atlas with every frame of the sheet. `player.json` sets the background colors, the frame center and the animations, each with its `ticks` per frame and frame names from the atlas. `ring` uses the same layout and `enemy` accepts the same pair of files or a single `.txt`.

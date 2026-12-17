@@ -5,7 +5,7 @@
 #include <array>
 #include <cstddef>
 
-enum class SoundId { Jump, Ring, Roll, Charge, Release, Hit, Hurt, Switch, Alarm, Toast, Spring, Checkpoint, Boom, Count };
+enum class SoundId { Jump, Ring, Roll, Charge, Release, Hit, Hurt, Switch, Alarm, Toast, Spring, Checkpoint, Boom, Enemy, Count };
 
 class Audio {
 public:

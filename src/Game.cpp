@@ -294,7 +294,7 @@ void Game::updateEnemies() {
             enemy.alive = false;
             addScore(ChainPoints[std::min(enemyChain++, 3)]);
             player.bounce();
-            audio.play(SoundId::Hit);
+            audio.play(SoundId::Enemy);
         } else if (player.invulnerable == 0 && !player.hurt) {
             damage(enemy.x);
             return;

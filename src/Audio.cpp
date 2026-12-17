@@ -29,7 +29,8 @@ const Tone Tones[] = {
     {"toast", 500.0f, 980.0f, 0.12f, 0.22f, false},
     {"spring", 220.0f, 1100.0f, 0.28f, 0.24f, true},
     {"checkpoint", 700.0f, 1400.0f, 0.3f, 0.26f, false},
-    {"boom", 130.0f, 35.0f, 0.35f, 0.5f, true}
+    {"boom", 130.0f, 35.0f, 0.35f, 0.5f, true},
+    {"enemy", 420.0f, 90.0f, 0.22f, 0.32f, true}
 };
 
 Sound synthesize(const Tone& tone) {
