@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Enemy.hpp"
+
 #include <vector>
 
 struct Probe {
@@ -37,19 +39,16 @@ struct Ring {
     bool collected = false;
 };
 
-struct Enemy {
-    float x;
-    float y;
-    float minX;
-    float maxX;
-    float direction = -1.0f;
-    bool alive = true;
-};
+enum class Theme { Bedroom, Hallway, Kitchen };
 
 class Level {
 public:
     static constexpr float LoopThickness = 14.0f;
 
+    static constexpr int Count = 3;
+
+    Theme theme = Theme::Bedroom;
+    const char* name = "BEDROOM";
     float width = 6400.0f;
     float goalX = 6120.0f;
     Point spawn{80.0f, 380.0f};
@@ -59,7 +58,10 @@ public:
     std::vector<Ring> rings;
     std::vector<Enemy> enemies;
 
+    static Level create(int index);
     static Level bedroom();
+    static Level hallway();
+    static Level kitchen();
 
     float floorAt(float x) const;
     bool solid(float x, float y, const Probe& probe) const;
@@ -68,5 +70,7 @@ public:
 private:
     void addRings(float x, float y, int count, float spacing = 24.0f);
     void addGroundRings(float x, int count, float spacing = 24.0f);
-    void addEnemy(float x, float range);
+    void addLoopRings();
+    void addEnemy(EnemyType type, float x, float range);
+    void addEnemyOn(EnemyType type, float x, float range, float surfaceY);
 };

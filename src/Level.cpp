@@ -33,13 +33,7 @@ Level Level::bedroom() {
     level.addRings(2005, 168, 5);
     level.addRings(2195, 108, 5);
     level.addGroundRings(2440, 8, 30.0f);
-    for (const Loop& loop : level.loops) {
-        for (int i = 0; i < 8; ++i) {
-            float angle = Pi * 0.25f * i + Pi * 0.125f;
-            float radius = loop.radius - 22.0f;
-            level.rings.push_back({loop.x + std::cos(angle) * radius, loop.y + std::sin(angle) * radius});
-        }
-    }
+    level.addLoopRings();
     level.addGroundRings(3640, 4);
     level.addGroundRings(4000, 4);
     level.addRings(4372, 308, 3);
@@ -47,13 +41,139 @@ Level Level::bedroom() {
     level.addRings(4672, 308, 3);
     level.addGroundRings(5180, 6);
 
-    level.addEnemy(480, 60);
-    level.addEnemy(1460, 60);
-    level.addEnemy(2240, 80);
-    level.addEnemy(3400, 70);
-    level.addEnemy(4550, 130);
-    level.addEnemy(5240, 60);
+    level.addEnemy(EnemyType::Clock, 480, 60);
+    level.addEnemy(EnemyType::Clock, 1460, 60);
+    level.addEnemy(EnemyType::Slipper, 2240, 80);
+    level.addEnemy(EnemyType::Clock, 3400, 70);
+    level.addEnemy(EnemyType::Moth, 4550, 130);
+    level.addEnemy(EnemyType::Clock, 5240, 60);
     return level;
+}
+
+Level Level::create(int index) {
+    if (index == 1) {
+        return hallway();
+    }
+    return index == 2 ? kitchen() : bedroom();
+}
+
+Level Level::hallway() {
+    Level level;
+    level.theme = Theme::Hallway;
+    level.name = "HALLWAY";
+    level.width = 7200.0f;
+    level.goalX = 6920.0f;
+    level.profile = {
+        {0, 400}, {700, 400}, {850, 355}, {1000, 400}, {1500, 400},
+        {1950, 250}, {2300, 250}, {2680, 400}, {3380, 400}, {3540, 330},
+        {3700, 372}, {3860, 316}, {4040, 400}, {4960, 400}, {5360, 256},
+        {5560, 256}, {5940, 400}, {7200, 400}
+    };
+    level.boxes = {
+        {1120, 300, 120, 10, true},
+        {1290, 236, 120, 10, true},
+        {4220, 352, 110, 48, false},
+        {4330, 316, 130, 84, false},
+        {4540, 250, 110, 10, true},
+        {4710, 316, 130, 84, false},
+        {2060, 170, 150, 10, true},
+        {5400, 176, 120, 10, true}
+    };
+    level.loops = {{2990, 282, 118}, {6280, 278, 122}};
+
+    level.addGroundRings(300, 6);
+    level.addGroundRings(790, 5);
+    level.addRings(1144, 278, 4);
+    level.addRings(1314, 214, 4);
+    level.addGroundRings(1640, 8, 34.0f);
+    level.addRings(2088, 148, 5);
+    level.addGroundRings(2380, 7, 32.0f);
+    level.addLoopRings();
+    level.addGroundRings(3490, 4);
+    level.addGroundRings(3810, 4);
+    level.addRings(4564, 228, 4);
+    level.addRings(5424, 154, 4);
+    level.addGroundRings(5600, 8, 32.0f);
+
+    level.addEnemy(EnemyType::Slipper, 620, 80);
+    level.addEnemy(EnemyType::Moth, 1270, 110);
+    level.addEnemy(EnemyType::Clock, 1420, 60);
+    level.addEnemy(EnemyType::Slipper, 2140, 110);
+    level.addEnemy(EnemyType::Moth, 3300, 90);
+    level.addEnemy(EnemyType::Clock, 3700, 70);
+    level.addEnemyOn(EnemyType::Clock, 4395, 44, 316);
+    level.addEnemy(EnemyType::Slipper, 4580, 90);
+    level.addEnemy(EnemyType::Moth, 4900, 120);
+    level.addEnemy(EnemyType::Slipper, 5460, 80);
+    level.addEnemy(EnemyType::Moth, 6640, 100);
+    level.addEnemy(EnemyType::Clock, 6700, 80);
+    return level;
+}
+
+Level Level::kitchen() {
+    Level level;
+    level.theme = Theme::Kitchen;
+    level.name = "KITCHEN";
+    level.width = 7600.0f;
+    level.goalX = 7320.0f;
+    level.profile = {
+        {0, 400}, {1780, 400}, {2180, 280}, {2420, 280}, {2820, 400},
+        {3820, 400}, {3990, 336}, {4160, 400}, {4330, 326}, {4500, 400},
+        {5480, 400}, {5900, 250}, {6120, 250}, {6500, 400}, {7600, 400}
+    };
+    level.boxes = {
+        {880, 354, 150, 46, false},
+        {1030, 316, 360, 84, false},
+        {1390, 354, 150, 46, false},
+        {1090, 224, 100, 10, true},
+        {1260, 224, 100, 10, true},
+        {2240, 200, 130, 10, true},
+        {4680, 354, 120, 46, false},
+        {4800, 316, 150, 84, false},
+        {5010, 246, 110, 10, true},
+        {5180, 316, 150, 84, false},
+        {5940, 168, 140, 10, true}
+    };
+    level.loops = {{3120, 294, 106}, {3470, 294, 106}, {6800, 278, 122}};
+
+    level.addGroundRings(260, 6);
+    level.addRings(1104, 202, 4);
+    level.addRings(1274, 202, 4);
+    level.addGroundRings(1900, 7, 32.0f);
+    level.addRings(2260, 178, 5);
+    level.addGroundRings(2520, 6, 32.0f);
+    level.addLoopRings();
+    level.addGroundRings(3945, 4);
+    level.addGroundRings(4285, 4);
+    level.addRings(5030, 224, 4);
+    level.addGroundRings(5560, 8, 34.0f);
+    level.addRings(5964, 146, 5);
+    level.addGroundRings(6190, 6, 32.0f);
+
+    level.addEnemy(EnemyType::Slipper, 560, 90);
+    level.addEnemy(EnemyType::Clock, 780, 50);
+    level.addEnemyOn(EnemyType::Toaster, 1210, 0, 316);
+    level.addEnemy(EnemyType::Moth, 1640, 90);
+    level.addEnemy(EnemyType::Toaster, 2330, 0);
+    level.addEnemy(EnemyType::Slipper, 3700, 80);
+    level.addEnemy(EnemyType::Moth, 4160, 110);
+    level.addEnemyOn(EnemyType::Toaster, 4880, 0, 316);
+    level.addEnemy(EnemyType::Slipper, 5070, 50);
+    level.addEnemyOn(EnemyType::Clock, 5255, 54, 316);
+    level.addEnemy(EnemyType::Toaster, 6010, 0);
+    level.addEnemy(EnemyType::Moth, 6080, 100);
+    level.addEnemy(EnemyType::Slipper, 7100, 90);
+    return level;
+}
+
+void Level::addLoopRings() {
+    for (const Loop& loop : loops) {
+        for (int i = 0; i < 8; ++i) {
+            float angle = Pi * 0.25f * i + Pi * 0.125f;
+            float radius = loop.radius - 22.0f;
+            rings.push_back({loop.x + std::cos(angle) * radius, loop.y + std::sin(angle) * radius});
+        }
+    }
 }
 
 void Level::addRings(float x, float y, int count, float spacing) {
@@ -69,8 +189,21 @@ void Level::addGroundRings(float x, int count, float spacing) {
     }
 }
 
-void Level::addEnemy(float x, float range) {
-    enemies.push_back({x, floorAt(x) - 12.0f, x - range, x + range});
+void Level::addEnemy(EnemyType type, float x, float range) {
+    float surface = floorAt(x);
+    if (type == EnemyType::Moth) {
+        for (float side = x - range; side <= x + range; side += 4.0f) {
+            surface = std::min(surface, floorAt(side));
+        }
+        surface -= 56.0f;
+    }
+    enemies.push_back({type, x, surface, x - range, x + range, surface});
+}
+
+void Level::addEnemyOn(EnemyType type, float x, float range, float surfaceY) {
+    Enemy enemy{type, x, surfaceY, x - range, x + range, surfaceY};
+    enemy.onFloor = false;
+    enemies.push_back(enemy);
 }
 
 float Level::floorAt(float x) const {

@@ -1,13 +1,11 @@
 #include "Game.hpp"
 
+#include "EnemyArt.hpp"
+
 #include <algorithm>
 #include <cmath>
 
 namespace {
-const Color WallDark{46, 52, 92, 255};
-const Color WallLight{54, 61, 106, 255};
-const Color WoodDark{92, 58, 44, 255};
-const Color WoodLight{134, 86, 58, 255};
 const Color Moonlight{206, 222, 255, 255};
 const Color ClockRed{255, 74, 74, 255};
 const Color RingGold{255, 206, 64, 255};
@@ -39,13 +37,15 @@ void Game::unload() {
 void Game::newGame() {
     score = 0;
     lives = 3;
+    levelIndex = 0;
     restart();
 }
 
 void Game::restart() {
     enemyChain = 0;
     ringLifeGoal = 100;
-    level = Level::bedroom();
+    level = Level::create(levelIndex);
+    projectiles.clear();
     player.spawn(level.spawn);
     ringCount = 0;
     levelTicks = 0;
@@ -103,7 +103,17 @@ void Game::update() {
         if (confirm) {
             newGame();
             controls.reset();
-            screen = Screen::Playing;
+            intro.start(false);
+            screen = Screen::Intro;
+        }
+        return;
+    }
+    if (screen == Screen::Intro || screen == Screen::Ending) {
+        if (intro.update(confirm || pause, audio)) {
+            controls.reset();
+            bool finished = screen == Screen::Ending;
+            newGame();
+            screen = finished ? Screen::Title : Screen::Playing;
         }
         return;
     }
@@ -118,8 +128,8 @@ void Game::update() {
     if (screen == Screen::Cleared || screen == Screen::GameOver) {
         ++screenTicks;
         if (confirm && screenTicks > 60) {
-            screen = Screen::Title;
-            newGame();
+            controls.reset();
+            advance();
         }
         return;
     }
@@ -138,12 +148,27 @@ void Game::update() {
     updatePlayer();
     updateRings();
     updateEnemies();
+    updateProjectiles();
     updateCamera(false);
-    if (player.x >= level.goalX) {
+    if (player.x >= level.goalX && respawnTimer == 0) {
         finishLevel();
     } else if (levelTicks >= 600 * 60 - 1 && respawnTimer == 0) {
         audio.play(SoundId::Hurt);
         respawnTimer = 70;
+    }
+}
+
+void Game::advance() {
+    if (screen == Screen::GameOver) {
+        newGame();
+        screen = Screen::Title;
+    } else if (levelIndex + 1 < Level::Count) {
+        ++levelIndex;
+        restart();
+        screen = Screen::Playing;
+    } else {
+        intro.start(true);
+        screen = Screen::Ending;
     }
 }
 
@@ -234,13 +259,13 @@ void Game::updateEnemies() {
         if (!enemy.alive) {
             continue;
         }
-        enemy.x += enemy.direction * 0.6f;
-        if (enemy.x <= enemy.minX || enemy.x >= enemy.maxX) {
-            enemy.x = std::clamp(enemy.x, enemy.minX, enemy.maxX);
-            enemy.direction = -enemy.direction;
+        size_t shots = projectiles.size();
+        enemy.update(level, player.x, projectiles);
+        if (projectiles.size() > shots) {
+            audio.play(SoundId::Toast);
         }
-        enemy.y = level.floorAt(enemy.x) - 13.0f;
-        if (!overlaps(player.x, player.y, 8, 16, enemy.x, enemy.y, 10, 11)) {
+        if (!overlaps(player.x, player.y, 8, 16, enemy.x, enemy.y, enemy.halfWidth() * 0.85f,
+            enemy.halfHeight() * 0.85f)) {
             continue;
         }
         if (player.attacking()) {
@@ -254,6 +279,28 @@ void Game::updateEnemies() {
             return;
         }
     }
+}
+
+void Game::updateProjectiles() {
+    for (Projectile& toast : projectiles) {
+        toast.x += toast.velocityX;
+        toast.y += toast.velocityY;
+        toast.velocityY += 0.12f;
+        --toast.life;
+        if (toast.y > level.floorAt(toast.x)) {
+            toast.life = 0;
+        } else if (respawnTimer == 0 && player.invulnerable == 0 && !player.hurt &&
+            overlaps(player.x, player.y, 8, 15, toast.x, toast.y, 5, 5)) {
+            toast.life = 0;
+            damage(toast.x);
+        }
+    }
+    projectiles.erase(std::remove_if(projectiles.begin(), projectiles.end(),
+        [](const Projectile& toast) { return toast.life <= 0; }), projectiles.end());
+}
+
+View Game::view() const {
+    return {{std::floor(camera.target.x), std::floor(camera.target.y)}, viewWidth, ViewHeight, player.x, tick};
 }
 
 void Game::damage(float sourceX) {
@@ -297,16 +344,30 @@ bool Game::visible(float x, float margin) const {
 
 void Game::drawScene() {
     ClearBackground(BLACK);
-    Camera2D view = camera;
-    view.target = {std::floor(camera.target.x), std::floor(camera.target.y)};
-    BeginMode2D(view);
-    drawRoom();
-    drawFurniture();
+    if (screen == Screen::Intro || screen == Screen::Ending) {
+        intro.draw(playerSprites, viewWidth, ViewHeight);
+        if (screen == Screen::Ending) {
+            Hud::drawTextCentered("SCORE " + std::to_string(score), viewWidth * 0.5f, 3, WHITE);
+        }
+        return;
+    }
+    View current = view();
+    Camera2D world = camera;
+    world.target = current.target;
+    BeginMode2D(world);
+    Scenery::drawBackground(level, current);
     drawLoops(false);
-    drawFloor();
+    Scenery::drawFloor(level, current);
     drawGoal();
     drawRings();
-    drawEnemies();
+    for (const Enemy& enemy : level.enemies) {
+        if (enemy.alive && visible(enemy.x, 30.0f)) {
+            EnemyArt::draw(enemy, enemySprites, tick);
+        }
+    }
+    for (const Projectile& toast : projectiles) {
+        EnemyArt::drawToast(toast, enemySprites, tick);
+    }
     drawPlayer();
     drawLoops(true);
     EndMode2D();
@@ -316,110 +377,8 @@ void Game::drawScene() {
         EndBlendMode();
     }
     drawHud();
+    drawTitleCard();
     controls.draw(screen == Screen::Playing);
-}
-
-void Game::drawRoom() const {
-    float left = camera.target.x - viewWidth * 0.5f;
-    float top = camera.target.y - ViewHeight * 0.5f;
-    DrawRectangleRec({left - 2, top - 2, viewWidth + 4, ViewHeight + 4}, WallDark);
-    float parallax = camera.target.x * 0.5f;
-    float stripeStart = std::floor((left - parallax) / 48.0f) * 48.0f;
-    for (float stripe = stripeStart; stripe < left - parallax + viewWidth + 48.0f; stripe += 48.0f) {
-        DrawRectangleRec({stripe + parallax, top - 2, 24, ViewHeight + 4}, WallLight);
-    }
-    for (int i = 0; i < 8; ++i) {
-        float x = 170.0f + i * 480.0f + parallax;
-        if (!visible(x, 140.0f)) {
-            continue;
-        }
-        if (i % 2 == 0) {
-            DrawRectangleRec({x - 62, 132, 124, 144}, WoodLight);
-            DrawRectangleRec({x - 54, 140, 108, 128}, {18, 24, 58, 255});
-            DrawCircleV({x + 22, 172}, 17, Moonlight);
-            DrawCircleV({x + 29, 167}, 14, {18, 24, 58, 255});
-            for (int star = 0; star < 9; ++star) {
-                float starX = x - 46 + (star * 37) % 94;
-                float starY = 148 + (star * 53) % 108;
-                DrawRectangleRec({starX, starY, 1, 1}, Moonlight);
-            }
-            DrawRectangleRec({x - 2, 140, 4, 128}, WoodLight);
-            DrawRectangleRec({x - 54, 202, 108, 4}, WoodLight);
-        } else {
-            DrawRectangleRec({x - 34, 170, 68, 50}, WoodDark);
-            DrawRectangleRec({x - 30, 174, 60, 42}, {88, 104, 160, 255});
-            DrawTriangle({x - 8, 184}, {x - 30, 216}, {x + 12, 216}, {62, 120, 116, 255});
-            DrawTriangle({x + 14, 192}, {x - 6, 216}, {x + 30, 216}, {48, 94, 98, 255});
-        }
-    }
-    DrawRectangleRec({left - 2, 384, viewWidth + 4, 20}, {70, 76, 122, 255});
-}
-
-void Game::drawFurniture() const {
-    if (visible(5000, 200)) {
-        DrawRectangleRec({4820, 130, 150, 275}, WoodDark);
-        DrawRectangleRec({4828, 138, 64, 259}, WoodLight);
-        DrawRectangleRec({4894, 138, 70, 259}, {14, 12, 22, 255});
-        if (tick % 260 > 20 && std::fabs(player.x - 4930) > 110.0f) {
-            float look = std::clamp((player.x - 4930) * 0.01f, -2.0f, 2.0f);
-            DrawCircleV({4918, 240}, 5, RAYWHITE);
-            DrawCircleV({4938, 240}, 5, RAYWHITE);
-            DrawCircleV({4918 + look, 240}, 2, ClockRed);
-            DrawCircleV({4938 + look, 240}, 2, ClockRed);
-        }
-    }
-    const Color covers[] = {{176, 62, 74, 255}, {62, 126, 164, 255}, {198, 146, 58, 255}, {92, 146, 92, 255}};
-    for (size_t i = 0; i < level.boxes.size(); ++i) {
-        const Box& box = level.boxes[i];
-        if (!visible(box.x + box.width * 0.5f, box.width)) {
-            continue;
-        }
-        if (box.oneWay) {
-            DrawRectangleRec({box.x + 12, box.y + box.height, 5, 12}, WoodDark);
-            DrawRectangleRec({box.x + box.width - 17, box.y + box.height, 5, 12}, WoodDark);
-            DrawRectangleRec({box.x, box.y, box.width, box.height}, WoodDark);
-            DrawRectangleRec({box.x, box.y, box.width, 4}, WoodLight);
-            continue;
-        }
-        int books = std::max(1, static_cast<int>(box.height / 19.0f));
-        float height = box.height / books;
-        for (int book = 0; book < books; ++book) {
-            float y = box.y + book * height;
-            DrawRectangleRec({box.x, y, box.width, height}, covers[(i + book) % 4]);
-            DrawRectangleRec({box.x + 12, y + 3, 4, height - 6}, Fade(WHITE, 0.4f));
-            DrawRectangleRec({box.x + box.width - 5, y + 3, 5, height - 6}, {222, 214, 190, 255});
-            DrawRectangleRec({box.x, y + height - 1, box.width, 1}, Fade(BLACK, 0.5f));
-        }
-    }
-}
-
-void Game::drawFloor() const {
-    float left = std::floor(camera.target.x - viewWidth * 0.5f) - 2.0f;
-    float bottom = camera.target.y + ViewHeight * 0.5f + 2.0f;
-    for (float x = left; x < left + viewWidth + 6.0f; x += 2.0f) {
-        float y = level.floorAt(x);
-        bool bed = x > 1560 && x < 2740;
-        bool cushion = y < 399.0f && !bed;
-        float base = 400.0f;
-        if (y < base) {
-            int pattern = static_cast<int>(std::floor(x / 24.0f));
-            Color fabric = bed ? (pattern % 2 == 0 ? Color{84, 110, 190, 255} : Color{70, 94, 170, 255})
-                               : (pattern % 2 == 0 ? Color{176, 92, 116, 255} : Color{156, 78, 104, 255});
-            DrawRectangleRec({x, y, 2, base - y}, fabric);
-            DrawRectangleRec({x, y, 2, 4}, cushion ? Color{226, 154, 168, 255} : Color{170, 192, 240, 255});
-        }
-        if (bottom > base) {
-            DrawRectangleRec({x, base, 2, bottom - base}, WoodLight);
-            DrawRectangleRec({x, base, 2, 3}, {180, 122, 82, 255});
-        }
-    }
-    for (float y = 416.0f; y < bottom; y += 16.0f) {
-        DrawRectangleRec({left, y, viewWidth + 6, 1}, WoodDark);
-    }
-    for (float x = std::floor(left / 64.0f) * 64.0f; x < left + viewWidth + 64.0f; x += 64.0f) {
-        DrawRectangleRec({x, 403, 1, 13}, WoodDark);
-        DrawRectangleRec({x + 32, 417, 1, 15}, WoodDark);
-    }
 }
 
 void Game::drawLoops(bool front) const {
@@ -454,30 +413,6 @@ void Game::drawRings() const {
         if (width > 3.5f) {
             DrawEllipse(static_cast<int>(ring.x), static_cast<int>(ring.y), width - 2.5f, 5.0f, {92, 66, 60, 255});
         }
-    }
-}
-
-void Game::drawEnemies() const {
-    for (const Enemy& enemy : level.enemies) {
-        if (!enemy.alive || !visible(enemy.x, 24.0f)) {
-            continue;
-        }
-        float shake = std::sin(tick * 0.9f) * 1.2f;
-        Vector2 center{enemy.x + shake, enemy.y};
-        if (enemySprites.draw("walk", tick, {enemy.x, enemy.y}, 13.0f, enemy.direction < 0.0f, 0.0f)) {
-            continue;
-        }
-        float step = std::sin(tick * 0.3f) * 3.0f;
-        DrawRectangleRec({center.x - 7, center.y + 8 - std::max(step, 0.0f), 4, 5}, DARKGRAY);
-        DrawRectangleRec({center.x + 3, center.y + 8 - std::max(-step, 0.0f), 4, 5}, DARKGRAY);
-        DrawCircleV({center.x - 7, center.y - 9}, 4.5f, RingGold);
-        DrawCircleV({center.x + 7, center.y - 9}, 4.5f, RingGold);
-        DrawCircleV(center, 11, {190, 54, 70, 255});
-        DrawCircleV(center, 8, RAYWHITE);
-        DrawLineEx(center, {center.x + 5, center.y}, 1.5f, BLACK);
-        DrawLineEx(center, {center.x, center.y - 6}, 1.5f, BLACK);
-        DrawLineEx({center.x - 7, center.y - 5}, {center.x - 2, center.y - 3}, 1.5f, BLACK);
-        DrawLineEx({center.x + 7, center.y - 5}, {center.x + 2, center.y - 3}, 1.5f, BLACK);
     }
 }
 
@@ -561,30 +496,42 @@ void Game::drawPlayer() const {
 }
 
 void Game::drawLight() {
+    View current = view();
+    Camera2D world = camera;
+    world.target = current.target;
     BeginTextureMode(light);
-    ClearBackground({100, 106, 164, 255});
-    BeginMode2D(camera);
+    ClearBackground(Scenery::ambient(level.theme));
+    BeginMode2D(world);
     BeginBlendMode(BLEND_ADDITIVE);
-    auto glow = [&](float x, float y, float radius, Color color) {
-        if (visible(x, radius)) {
-            DrawCircleGradient(static_cast<int>(x), static_cast<int>(y), radius, color, BLACK);
-        }
-    };
-    glow(player.x, player.y, 120, {170, 160, 120, 255});
-    float parallax = camera.target.x * 0.5f;
-    for (int i = 0; i < 8; i += 2) {
-        glow(170.0f + i * 480.0f + parallax, 210, 170, {70, 88, 130, 255});
-    }
+    Scenery::glow(current, player.x, player.y, 120, {170, 160, 120, 255});
+    Scenery::drawLights(level, current);
     for (const Enemy& enemy : level.enemies) {
         if (enemy.alive) {
-            glow(enemy.x, enemy.y, 46, {130, 50, 50, 255});
+            Scenery::glow(current, enemy.x, enemy.y, 46, {130, 70, 60, 255});
         }
     }
-    glow(level.goalX + 20, 320, 90, {150, 130, 80, 255});
-    glow(4928, 240, 40, {90, 20, 30, 255});
+    for (const Projectile& toast : projectiles) {
+        Scenery::glow(current, toast.x, toast.y, 34, {140, 100, 50, 255});
+    }
+    Scenery::glow(current, level.goalX + 20, 320, 90, {150, 130, 80, 255});
     EndBlendMode();
     EndMode2D();
     EndTextureMode();
+}
+
+void Game::drawTitleCard() const {
+    if (screen != Screen::Playing || levelTicks > 150 || respawnTimer > 0) {
+        return;
+    }
+    float enter = std::min(levelTicks / 20.0f, 1.0f);
+    float leave = std::max((levelTicks - 120) / 30.0f, 0.0f);
+    float slide = (1.0f - enter + leave) * viewWidth;
+    float middle = viewWidth * 0.5f;
+    DrawRectangleRec({-slide, 88, viewWidth, 44}, Fade(BLACK, 0.7f));
+    DrawRectangleRec({slide, 88, viewWidth, 2}, RingGold);
+    DrawRectangleRec({slide, 130, viewWidth, 2}, RingGold);
+    Hud::drawTextCentered(level.name, middle - slide, 96, WHITE);
+    Hud::drawTextCentered("ROOM " + std::to_string(levelIndex + 1), middle + slide, 113, RingGold);
 }
 
 void Game::drawCentered(const char* text, float y, int size, Color color) const {
@@ -599,7 +546,7 @@ void Game::drawHud() const {
         DrawRectangleRec({0, 0, viewWidth, ViewHeight}, Fade(BLACK, 0.45f));
         drawCentered("SONIC", 48, 40, RAYWHITE);
         drawCentered("3:00 AM", 92, 30, tick % 60 < 45 ? ClockRed : Color{120, 30, 36, 255});
-        drawCentered("Reach the light switch before dawn", 138, 10, Moonlight);
+        drawCentered("Turn on every light in the house", 138, 10, Moonlight);
         if (tick % 60 < 40) {
             drawCentered("PRESS START", 172, 20, RingGold);
         }
@@ -617,7 +564,7 @@ void Game::drawHud() const {
         Hud::drawTextCentered("GAME  OVER", middle, 112, ClockRed);
     }
     if (screen == Screen::Cleared) {
-        Hud::drawTextCentered("LIGHTS ON", middle, 72, RingGold);
+        Hud::drawTextCentered("LIGHTS ON!", middle, 72, RingGold);
         Hud::drawText("TIME BONUS", middle - 80, 100, RingGold);
         Hud::drawTextRight(std::to_string(timeBonus), middle + 79, 100, WHITE);
         Hud::drawText("RING BONUS", middle - 80, 116, RingGold);

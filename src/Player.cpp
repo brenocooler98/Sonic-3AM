@@ -297,18 +297,22 @@ void Player::attachToGround(const Level& level) {
 }
 
 void Player::updateLayer(const Level& level, float previousX) {
+    const Loop* nearest = nullptr;
     for (const Loop& loop : level.loops) {
-        float reach = loop.radius + 24.0f;
-        if (std::fabs(x - loop.x) > reach + 200.0f) {
-            continue;
+        if (nearest == nullptr || std::fabs(x - loop.x) < std::fabs(x - nearest->x)) {
+            nearest = &loop;
         }
-        if (x < loop.x - reach) {
-            layer = 0;
-        } else if (x > loop.x + reach) {
-            layer = 1;
-        } else if (grounded && y < loop.y && (previousX - loop.x) * (x - loop.x) <= 0.0f && previousX != x) {
-            layer = x < previousX ? 1 : 0;
-        }
+    }
+    if (nearest == nullptr) {
+        return;
+    }
+    float reach = nearest->radius + 24.0f;
+    if (x < nearest->x - reach) {
+        layer = 0;
+    } else if (x > nearest->x + reach) {
+        layer = 1;
+    } else if (grounded && y < nearest->y && (previousX - nearest->x) * (x - nearest->x) <= 0.0f && previousX != x) {
+        layer = x < previousX ? 1 : 0;
     }
 }
 

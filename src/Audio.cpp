@@ -24,7 +24,9 @@ const Tone Tones[] = {
     {"release", 820.0f, 180.0f, 0.3f, 0.24f, true},
     {"hit", 320.0f, 70.0f, 0.2f, 0.32f, true},
     {"hurt", 200.0f, 90.0f, 0.4f, 0.32f, true},
-    {"switch", 90.0f, 60.0f, 0.08f, 0.6f, true}
+    {"switch", 90.0f, 60.0f, 0.08f, 0.6f, true},
+    {"alarm", 1960.0f, 1960.0f, 0.09f, 0.3f, true},
+    {"toast", 500.0f, 980.0f, 0.12f, 0.22f, false}
 };
 
 Sound synthesize(const Tone& tone) {

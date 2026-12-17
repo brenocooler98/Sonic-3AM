@@ -76,65 +76,81 @@ int main() {
     }
     check(wall.x <= 1110.1f && wall.grounded, "stops at book stack");
 
-    for (const Loop& loop : level.loops) {
-        for (float direction : {1.0f, -1.0f}) {
-            bool fast = true;
-            for (float speed = 7.0f; speed <= 16.0f; speed += 0.5f) {
-                bool ran = clearsLoop(level, loop, speed, false, direction);
-                bool rolled = speed < 9.0f || clearsLoop(level, loop, speed, true, direction);
-                if (!ran || !rolled) {
-                    std::printf("loop %.0f speed %.1f run %d roll %d\n", loop.x, speed, ran, rolled);
+    for (int index = 0; index < Level::Count; ++index) {
+        Level level = Level::create(index);
+        std::printf("%s\n", level.name);
+        for (const Loop& loop : level.loops) {
+            for (float direction : {1.0f, -1.0f}) {
+                bool fast = true;
+                for (float speed = 7.0f; speed <= 16.0f; speed += 0.5f) {
+                    bool ran = clearsLoop(level, loop, speed, false, direction);
+                    bool rolled = speed < 9.0f || clearsLoop(level, loop, speed, true, direction);
+                    if (!ran || !rolled) {
+                        std::printf("loop %.0f speed %.1f run %d roll %d\n", loop.x, speed, ran, rolled);
+                    }
+                    fast = fast && ran && rolled;
                 }
-                fast = fast && ran && rolled;
+                check(fast, "clears loop from 7 to 16");
+                check(!clearsLoop(level, loop, 2.0f, true, direction), "slow roll does not clear loop");
             }
-            check(fast, "clears loop from 7 to 16");
-            check(!clearsLoop(level, loop, 2.0f, true, direction), "slow roll does not clear loop");
         }
-    }
 
-    Player bot = settle(level, 80.0f);
-    Input botInput;
-    int frames = 0;
-    int airFrames = 0;
-    for (; frames < 60 * 180 && bot.x < level.goalX; ++frames) {
-        botInput.right = true;
-        bool blocked = bot.grounded && std::fabs(bot.groundSpeed) < 0.2f && bot.controlLock == 0;
-        botInput.jumpPressed = blocked && frames > 20;
-        botInput.jump = !bot.grounded || botInput.jumpPressed;
-        bot.update(botInput, level);
-        airFrames += bot.grounded ? 0 : 1;
-        if (!std::isfinite(bot.x) || !std::isfinite(bot.y) || bot.y > 420.0f) {
-            break;
+        Player bot = settle(level, 80.0f);
+        Input botInput;
+        int frames = 0;
+        int airFrames = 0;
+        for (; frames < 60 * 180 && bot.x < level.goalX; ++frames) {
+            botInput.right = true;
+            bool blocked = bot.grounded && std::fabs(bot.groundSpeed) < 0.2f && bot.controlLock == 0;
+            botInput.jumpPressed = blocked && frames > 20;
+            botInput.jump = !bot.grounded || botInput.jumpPressed;
+            bot.update(botInput, level);
+            airFrames += bot.grounded ? 0 : 1;
+            if (!std::isfinite(bot.x) || !std::isfinite(bot.y) || bot.y > 420.0f) {
+                break;
+            }
         }
-    }
-    std::printf("bot x %.1f y %.1f frames %d air %d\n", bot.x, bot.y, frames, airFrames);
-    check(bot.x >= level.goalX, "bot reaches the light switch");
+        std::printf("bot x %.1f y %.1f frames %d air %d\n", bot.x, bot.y, frames, airFrames);
+        check(bot.x >= level.goalX, "bot reaches the light switch");
 
-    unsigned seed = 7;
-    bool stable = true;
-    for (int run = 0; run < 60; ++run) {
-        Player player = settle(level, 100.0f + run * 100.0f);
-        Input input;
-        for (int i = 0; i < 3600; ++i) {
-            seed = seed * 1664525u + 1013904223u;
-            unsigned value = seed >> 16;
-            if (value % 12 == 0) {
-                input.left = (value >> 5) % 3 == 0;
-                input.right = !input.left;
-                input.down = (value >> 7) % 4 == 0;
-            }
-            input.jumpPressed = (value >> 3) % 40 == 0;
-            input.jump = input.jumpPressed || (input.jump && value % 20 != 0);
-            player.update(input, level);
-            bool valid = std::isfinite(player.x) && std::isfinite(player.y) && player.x >= 9.0f &&
-                player.x <= level.width - 9.0f && player.y < level.floorAt(player.x) && player.y > -600.0f;
-            if (!valid && stable) {
-                std::printf("unstable run %d frame %d x %.1f y %.1f\n", run, i, player.x, player.y);
-                stable = false;
+        unsigned seed = 7;
+        bool stable = true;
+        for (int run = 0; run < 60; ++run) {
+            Player player = settle(level, 100.0f + run * 100.0f);
+            Input input;
+            for (int i = 0; i < 3600; ++i) {
+                seed = seed * 1664525u + 1013904223u;
+                unsigned value = seed >> 16;
+                if (value % 12 == 0) {
+                    input.left = (value >> 5) % 3 == 0;
+                    input.right = !input.left;
+                    input.down = (value >> 7) % 4 == 0;
+                }
+                input.jumpPressed = (value >> 3) % 40 == 0;
+                input.jump = input.jumpPressed || (input.jump && value % 20 != 0);
+                player.update(input, level);
+                bool valid = std::isfinite(player.x) && std::isfinite(player.y) && player.x >= 9.0f &&
+                    player.x <= level.width - 9.0f && player.y < level.floorAt(player.x) && player.y > -600.0f;
+                if (!valid && stable) {
+                    std::printf("unstable run %d frame %d x %.1f y %.1f\n", run, i, player.x, player.y);
+                    stable = false;
+                }
             }
         }
+        check(stable, "random input stays inside the room");
+
+        bool enemiesValid = true;
+        std::vector<Projectile> projectiles;
+        for (Enemy& enemy : level.enemies) {
+            for (int i = 0; i < 1200; ++i) {
+                enemy.update(level, enemy.x + (i < 600 ? 80.0f : -80.0f), projectiles);
+                bool inRange = enemy.x >= enemy.minX && enemy.x <= enemy.maxX;
+                bool above = enemy.y + enemy.halfHeight() <= level.floorAt(enemy.x) + 0.5f;
+                enemiesValid = enemiesValid && inRange && above;
+            }
+        }
+        check(enemiesValid, "enemies stay in their area");
     }
-    check(stable, "random input stays inside the room");
     Stick stick;
     StickPoint low{38.0f, 102.0f};
     StickPoint high{190.0f, 202.0f};

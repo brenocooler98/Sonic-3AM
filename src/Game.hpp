@@ -3,10 +3,14 @@
 #include "Audio.hpp"
 #include "Controls.hpp"
 #include "Hud.hpp"
+#include "Intro.hpp"
 #include "Level.hpp"
 #include "Player.hpp"
+#include "Scenery.hpp"
 #include "SpriteSheet.hpp"
 #include "raylib.h"
+
+#include <vector>
 
 class Game {
 public:
@@ -15,12 +19,14 @@ public:
     void frame(float delta);
 
 private:
-    enum class Screen { Title, Playing, Paused, Cleared, GameOver };
+    enum class Screen { Title, Intro, Playing, Paused, Cleared, GameOver, Ending };
 
     static constexpr float ViewHeight = 240.0f;
     static constexpr float TickTime = 1.0f / 60.0f;
 
     Level level;
+    Intro intro;
+    std::vector<Projectile> projectiles;
     Player player;
     Controls controls;
     Audio audio;
@@ -42,6 +48,7 @@ private:
     int ringLifeGoal = 100;
     int ringBonus = 0;
     int timeBonus = 0;
+    int levelIndex = 0;
     int respawnTimer = 0;
     int screenTicks = 0;
     float rollRotation = 0.0f;
@@ -57,13 +64,12 @@ private:
     void updatePlayer();
     void updateRings();
     void updateEnemies();
+    void updateProjectiles();
+    void advance();
     void updateCamera(bool snap);
     void damage(float sourceX);
 
     void drawScene();
-    void drawRoom() const;
-    void drawFurniture() const;
-    void drawFloor() const;
     void drawLoops(bool front) const;
     void drawRings() const;
     void drawEnemies() const;
@@ -71,6 +77,8 @@ private:
     void drawPlayer() const;
     void drawLight();
     void drawHud() const;
+    void drawTitleCard() const;
+    View view() const;
     void drawCentered(const char* text, float y, int size, Color color) const;
     bool visible(float x, float margin) const;
 };

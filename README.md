@@ -2,7 +2,7 @@
 
 A classic 2D Sonic fan game set in your bedroom at 3 in the morning, written in C++17 with [raylib](https://github.com/raysan5/raylib).
 
-Run over the bed, through toy track loops and past the alarm clocks to reach the light switch.
+Sonic is woken up by a runaway alarm clock. Cross the bedroom, the hallway and the kitchen, dodging clocks, moths, bunny slippers and toasters, and turn on every light in the house.
 
 ## Controls
 
@@ -46,10 +46,10 @@ Rings, enemies and sounds use original placeholders until matching files are pla
 
 | File | Contents |
 | --- | --- |
-| `assets/sprites/player.png` + `player.txt` | `idle`, `walk`, `run`, `roll`, `crouch`, `charge`, `skid`, `hurt`, `death`, `life` |
+| `assets/sprites/player.png` + `player.txt` | `idle`, `walk`, `run`, `roll`, `crouch`, `charge`, `skid`, `hurt`, `death`, `life`, `sleep`, `scream`, `point` |
 | `assets/sprites/ring.png` + `ring.txt` | `spin` |
-| `assets/sprites/enemy.png` + `enemy.txt` | `walk` |
-| `assets/sounds/*.wav` | `jump`, `ring`, `roll`, `charge`, `release`, `hit`, `hurt`, `switch` |
+| `assets/sprites/enemy.png` + `enemy.txt` | `clock`, `moth`, `slipper`, `toaster`, `toast` |
+| `assets/sounds/*.wav` | `jump`, `ring`, `roll`, `charge`, `release`, `hit`, `hurt`, `switch`, `alarm`, `toast` |
 | `assets/music/bedroom.ogg` | Looping level music |
 
 `player.xml` is a Sparrow atlas with every frame of the sheet. `player.json` sets the background colors, the frame center and the animations, each with its `ticks` per frame and frame names from the atlas. `ring` and `enemy` accept the same pair of files or a single `.txt`.
