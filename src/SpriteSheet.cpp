@@ -49,6 +49,7 @@ bool SpriteSheet::load(const std::string& name) {
 void SpriteSheet::parse(const std::string& text, Image& image) {
     std::istringstream lines(text);
     std::string line;
+    Frame cell;
     while (std::getline(lines, line)) {
         std::istringstream values(line);
         std::string key;
@@ -77,6 +78,27 @@ void SpriteSheet::parse(const std::string& text, Image& image) {
                     frame.grounded = false;
                 }
                 animations[name].frames.push_back(frame);
+            }
+        } else if (key == "grid") {
+            values >> cell.area.width >> cell.area.height >> cell.origin.x >> cell.origin.y;
+        } else if (key == "cells") {
+            if (values >> name >> ticks) {
+                Animation& animation = animations[name];
+                animation.ticks = std::max(ticks, 1);
+                int row = 0;
+                int column = 0;
+                char separator = 0;
+                while (values >> row >> separator >> column) {
+                    Frame frame = cell;
+                    frame.area.x = column * cell.area.width;
+                    frame.area.y = row * cell.area.height;
+                    int repeat = 1;
+                    if (values.peek() == '*') {
+                        values.get();
+                        values >> repeat;
+                    }
+                    animation.frames.insert(animation.frames.end(), std::clamp(repeat, 1, 1000), frame);
+                }
             }
         } else if (key == "ticks") {
             if (values >> name >> ticks) {

@@ -38,6 +38,7 @@ private:
     int respawnTimer = 0;
     int clearedTicks = 0;
     float rollRotation = 0.0f;
+    float animationTime = 0.0f;
 
     void restart();
     void resizeView();

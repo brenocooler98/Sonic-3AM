@@ -141,6 +141,8 @@ void Game::updatePlayer() {
     player.update(controls.consume(), level);
     float spin = player.charging ? 24.0f * (player.facingRight ? 1.0f : -1.0f) :
         (player.grounded ? player.groundSpeed : player.velocityX) * 4.0f;
+    float pace = std::fabs(player.grounded ? player.groundSpeed : player.velocityX);
+    animationTime = std::fmod(animationTime + 8.0f / std::max(8.0f - pace, 1.0f), 100000.0f);
     rollRotation = std::fmod(rollRotation + spin, 360.0f);
     if (player.events.jumped) {
         audio.play(SoundId::Jump);
@@ -457,7 +459,10 @@ void Game::drawPlayer() const {
     float speed = std::fabs(player.groundSpeed);
     float rotation = player.grounded && !player.attacking() ? -player.angle * RAD2DEG : 0.0f;
     const char* animation = "idle";
-    if (player.hurt) {
+    int frameTick = tick;
+    if (respawnTimer > 0) {
+        animation = "death";
+    } else if (player.hurt) {
         animation = "hurt";
     } else if (player.charging) {
         animation = "charge";
@@ -472,7 +477,10 @@ void Game::drawPlayer() const {
     } else if (speed > 0.1f || !player.grounded) {
         animation = "walk";
     }
-    if (playerSprites.draw(animation, tick, center, Player::HalfHeight, !player.facingRight, rotation) ||
+    if (player.rolling || speed > 0.1f) {
+        frameTick = static_cast<int>(animationTime);
+    }
+    if (playerSprites.draw(animation, frameTick, center, Player::HalfHeight, !player.facingRight, rotation) ||
         playerSprites.draw("idle", tick, center, Player::HalfHeight, !player.facingRight, rotation)) {
         return;
     }

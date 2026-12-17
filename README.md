@@ -46,7 +46,7 @@ The game ships with original placeholder art and generated sounds. Files placed 
 
 | File | Contents |
 | --- | --- |
-| `assets/sprites/player.png` + `player.txt` | `idle`, `walk`, `run`, `roll`, `crouch`, `charge`, `skid`, `hurt` |
+| `assets/sprites/player.png` + `player.txt` | `idle`, `walk`, `run`, `roll`, `crouch`, `charge`, `skid`, `hurt`, `death` |
 | `assets/sprites/ring.png` + `ring.txt` | `spin` |
 | `assets/sprites/enemy.png` + `enemy.txt` | `walk` |
 | `assets/sounds/*.wav` | `jump`, `ring`, `roll`, `charge`, `release`, `hit`, `hurt`, `switch` |
@@ -61,10 +61,12 @@ Each sprite `.txt` describes its sheet with one entry per line. Sprites face rig
 | `strip name x y width height ticks` | Finds every frame inside the area, split by empty columns |
 | `frame name x y width height` | Adds one frame standing on the ground |
 | `frame name x y width height originX originY` | Adds one frame with a custom center |
+| `grid width height originX originY` | Sets the cell size and center used by `cells` |
+| `cells name ticks row:column ...` | Adds grid cells as frames, `row:column*count` repeats one |
 | `ticks name value` | Sets how long each frame lasts, at 60 ticks per second |
 | `name x y width height frames ticks` | Adds a row of equally sized frames, centered |
 
-`background` entries must come before `strip` entries. Example:
+`walk`, `run` and `roll` speed up with the player. `background` entries must come before `strip` entries. Example:
 
 ```
 background auto
@@ -72,6 +74,10 @@ strip idle 0 0 40 48 6
 strip walk 0 48 300 48 6
 strip roll 0 96 200 40 3
 ```
+
+## Credits
+
+The layout in `assets/sprites/player.txt` matches [Sonic (Sonic 1-Style, Expanded)](https://www.spriters-resource.com/custom_edited/sonicthehedgehogcustoms/asset/265141/), submitted by CopperTheFox to The Spriters Resource.
 
 ## Disclaimer
 
